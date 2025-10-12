@@ -48,15 +48,25 @@ float cubeAngle = 0.0;
 // Lighting/shading and material properties for robot - upcoming lecture - just
 // copy for now Robot RGBA material properties (NOTE: we will learn about this
 // later in the semester)
-GLfloat duckBody_mat_ambient[] = {0.8f, 0.8f, 0.0f, 0.2f};
-GLfloat duckBody_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
-GLfloat duckBody_mat_diffuse[] = {0.1f, 0.1f, 0.2f, 1.0f};
+GLfloat duckBody_mat_ambient[] =   {0.8f, 0.8f, 0.0f, 0.2f};
+GLfloat duckBody_mat_specular[] =  {0.9f, 0.9f, 0.9f, 1.0f};
+GLfloat duckBody_mat_diffuse[] =   {0.1f, 0.1f, 0.2f, 1.0f};
 GLfloat duckBody_mat_shininess[] = {80.0F};
 
-GLfloat duckBeak_mat_ambient[] = {1.0f, 0.3f, 0.0f, 0.2f};
-GLfloat duckBeak_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
-GLfloat duckBeak_mat_diffuse[] = {0.1f, 0.1f, 0.2f, 1.0f};
+GLfloat duckBeak_mat_ambient[] =   {1.0f, 0.3f, 0.0f, 0.2f};
+GLfloat duckBeak_mat_specular[] =  {0.9f, 0.9f, 0.9f, 1.0f};
+GLfloat duckBeak_mat_diffuse[] =   {0.1f, 0.1f, 0.2f, 1.0f};
 GLfloat duckBeak_mat_shininess[] = {80.0F};
+
+GLfloat booth_mat_ambient[]   = {0.1f, 0.1f, 0.1f, 1.0f}; 
+GLfloat booth_mat_diffuse[]   = {0.2f, 0.2f, 0.2f, 1.0f};
+GLfloat booth_mat_specular[]  = {0.0f, 0.0f, 0.0f, 1.0f}; 
+GLfloat booth_mat_shininess[] = {0.0f};                   
+
+GLfloat boothRoof_mat_ambient[]   = {0.02f, 0.01f, 0.01f, 1.0f}; // Very low ambient reflectance
+GLfloat boothRoof_mat_diffuse[]   = {0.15f, 0.07f, 0.03f, 1.0f}; // Deep brown under directional light
+GLfloat boothRoof_mat_specular[]  = {0.02f, 0.01f, 0.01f, 1.0f}; // Minimal specular reflection
+GLfloat boothRoof_mat_shininess[] = {0.0f};                      // Soft, broad highlights
 
 GLfloat robotBody_mat_ambient[] = {0.0f, 0.0f, 0.0f, 1.0f};
 GLfloat robotBody_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
@@ -98,22 +108,26 @@ QuadMesh *groundMesh = NULL;
 int meshSize = 16;
 
 // Camera
-float camX = 0.0f, camY = 6.0f, camZ = 22.0f;
+float camX = 0.0f, camY = -18.0f, camZ = 16.0f;
 float yaw = -90.0f, pitch = 0.0f;
 float lastX = 400, lastY = 300;
 bool firstMouse = true;
 float speed = 2.0f;
-float sensitivity = 0.5f;
+float sensitivity = 1.0f;
 
 // Direction vector
 float dirX = 0.0f, dirY = 0.0f, dirZ = -1.0f;
 
 // Duck dimensions
-float duckBodyScaleX = 1.2f, duckBodyScaleY = 0.833f * duckBodyScaleX, duckBodyScaleZ = 0.833f * duckBodyScaleX;
+float duckBodyScaleX = 1.0f, duckBodyScaleY = 0.833f * duckBodyScaleX, duckBodyScaleZ = 0.833f * duckBodyScaleX;
 float duckHeadScale = 0.5f * duckBodyScaleX;
 float duckBeakScaleX = 0.3f * duckHeadScale, duckBeakScaleY = 0.6f * duckHeadScale, duckBeakScaleZ = duckHeadScale;
 float duckTailScaleX = 0.5f * duckBodyScaleY, duckTailScaleY = 0.5f * duckBodyScaleY, duckTailScaleZ = 0.5f * duckBodyScaleX ;
 
+// Booth Dimensions
+float boothWidth = 16.0f;
+float boothHeight = 6.0f;
+float boothDepth = 4.0f;
 
 // Prototypes for functions in this module
 void initOpenGL(int w, int h);
@@ -135,6 +149,8 @@ void updateCameraDirection();
 void passiveMotion(int x, int y);
 // Draw Ground
 void drawGroundMesh();
+// Draw Booth
+void drawBooth();
 
 void drawDuckBody() {
   glPushMatrix();
@@ -286,8 +302,10 @@ void display(void) {
   // ModelView matrix is set to IV, where I is identity matrix
   // M = IV
   drawDuck();
+  // drawRobot();
+  drawBooth();
   drawGroundMesh();
-  
+
   glutSwapBuffers(); // Double buffering, swap buffers
 }
 
@@ -470,7 +488,51 @@ void drawGroundMesh() {
     glTranslatef(0.0, -20.0, 0.0);
     groundMesh->DrawMesh(meshSize);
   glPopMatrix();
+}
 
+void drawBoothBase() {
+    glMaterialfv(GL_FRONT, GL_AMBIENT, booth_mat_ambient);
+    glMaterialfv(GL_FRONT, GL_SPECULAR, booth_mat_specular);
+    glMaterialfv(GL_FRONT, GL_DIFFUSE, booth_mat_diffuse);
+    glMaterialfv(GL_FRONT, GL_SHININESS, booth_mat_shininess);
+    glTranslatef(0.0, -18, 0);
+    glScalef(boothWidth,boothHeight,boothDepth);
+    glutSolidCube(1);
+}
+
+void drawBoothPillers() {
+    // Left piller
+    glPushMatrix();
+    glScalef(0.1,2.5,1);
+    glTranslatef(-6.0,0.3,0);
+    glutSolidCube(1);
+    glPopMatrix();    
+    // Right piller
+    glPushMatrix();
+    glScalef(0.1,2.5,1);
+    glTranslatef(6.0,0.3,0);
+    glutSolidCube(1);
+    glPopMatrix();
+}
+
+void drawBoothRoof() {
+  glPushMatrix();
+  glMaterialfv(GL_FRONT, GL_AMBIENT, boothRoof_mat_ambient);
+  glMaterialfv(GL_FRONT, GL_SPECULAR, boothRoof_mat_specular);
+  glMaterialfv(GL_FRONT, GL_DIFFUSE, boothRoof_mat_diffuse);
+  glMaterialfv(GL_FRONT, GL_SHININESS, boothRoof_mat_shininess);
+    glScalef(1.4,0.5,1);
+    glTranslatef(0,4.5,0);
+    glutSolidCube(1);
+  glPopMatrix();
+}
+
+void drawBooth() {
+  glPushMatrix();
+    drawBoothBase();
+    drawBoothPillers();
+    drawBoothRoof();
+  glPopMatrix();
 }
 
 // Callback, handles input from the keyboard, non-arrow keys
@@ -500,6 +562,12 @@ void keyboard(unsigned char key, int x, int y) {
         case 'd': // Strafe right
             camX += rightX * speed;
             camZ += rightZ * speed;
+            break;
+        case 'q': // Strafe right
+            camY -= 0.2 * speed;
+            break;
+        case 'e': // Strafe right
+            camY += 0.2 * speed;
             break;
         case 27: // ESC
             exit(0);
