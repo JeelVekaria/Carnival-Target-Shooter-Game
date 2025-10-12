@@ -133,6 +133,8 @@ void drawRightArm();
 // Camera Movement functions
 void updateCameraDirection();
 void passiveMotion(int x, int y);
+// Draw Ground
+void drawGroundMesh();
 
 void drawDuckBody() {
   glPushMatrix();
@@ -284,24 +286,8 @@ void display(void) {
   // ModelView matrix is set to IV, where I is identity matrix
   // M = IV
   drawDuck();
-
-  // Example of drawing a mesh (closed cube mesh)
-  // glPushMatrix();
-  // spin cube
-  // glTranslatef(8.0, 0, 3.0);
-  // glRotatef(cubeAngle, 0.0, 1.0, 0.0);
-  // glTranslatef(-8.0, 0, -3.0);
-  // position and draw cube
-  // glTranslatef(8.0, 0, 3.0);
-  // cubeMesh->drawCubeMesh();
-  // glPopMatrix();
-
-  // Draw ground mesh
-  glPushMatrix();
-  glTranslatef(0.0, -20.0, 0.0);
-  groundMesh->DrawMesh(meshSize);
-  glPopMatrix();
-
+  drawGroundMesh();
+  
   glutSwapBuffers(); // Double buffering, swap buffers
 }
 
@@ -478,6 +464,14 @@ void reshape(int w, int h) {
 }
 
 bool stop = false;
+
+void drawGroundMesh() {
+  glPushMatrix();
+    glTranslatef(0.0, -20.0, 0.0);
+    groundMesh->DrawMesh(meshSize);
+  glPopMatrix();
+
+}
 
 // Callback, handles input from the keyboard, non-arrow keys
 void keyboard(unsigned char key, int x, int y) {
