@@ -48,6 +48,16 @@ float cubeAngle = 0.0;
 // Lighting/shading and material properties for robot - upcoming lecture - just
 // copy for now Robot RGBA material properties (NOTE: we will learn about this
 // later in the semester)
+GLfloat duckBody_mat_ambient[] = {0.8f, 0.8f, 0.0f, 0.2f};
+GLfloat duckBody_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
+GLfloat duckBody_mat_diffuse[] = {0.1f, 0.1f, 0.2f, 1.0f};
+GLfloat duckBody_mat_shininess[] = {80.0F};
+
+GLfloat duckBeak_mat_ambient[] = {1.0f, 0.3f, 0.0f, 0.2f};
+GLfloat duckBeak_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
+GLfloat duckBeak_mat_diffuse[] = {0.1f, 0.1f, 0.2f, 1.0f};
+GLfloat duckBeak_mat_shininess[] = {80.0F};
+
 GLfloat robotBody_mat_ambient[] = {0.0f, 0.0f, 0.0f, 1.0f};
 GLfloat robotBody_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
 GLfloat robotBody_mat_diffuse[] = {0.1f, 0.35f, 0.1f, 1.0f};
@@ -116,6 +126,61 @@ void drawRightArm();
 // Camera Movement functions
 void updateCameraDirection();
 void passiveMotion(int x, int y);
+
+void drawDuckBody() {
+    glPushMatrix();
+    glMaterialfv(GL_FRONT, GL_AMBIENT, duckBody_mat_ambient);
+    glMaterialfv(GL_FRONT, GL_SPECULAR, duckBody_mat_specular);
+    glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBody_mat_diffuse);
+    glMaterialfv(GL_FRONT, GL_SHININESS, duckBody_mat_shininess);
+    glTranslatef(0.0f, 0.0f, 0.0f);
+    glScalef(1.2f, 1.0f, 1.0f); 
+    glutSolidSphere(1.0,20,20);
+    glPopMatrix();
+}
+
+void drawDuckTail() {
+    // Tail relative to body
+    glPushMatrix();
+        glTranslatef(-0.75f, 0.2f, 0.0f);
+        glRotatef(-90, 0.0f, 1.0f, 0.0f); 
+        glRotatef(-60, 1.0f, 0.0f, 0.0f);
+        glScalef(0.5f, 0.5f, 0.6f);
+        gluCylinder(gluNewQuadric(), 1.0f, 0.3f, 1.5, 20, 20);
+    glPopMatrix();
+}
+
+void drawDuckBeak() {
+  // Beak relative to head
+  glPushMatrix();
+      glMaterialfv(GL_FRONT, GL_AMBIENT, duckBeak_mat_ambient);
+      glMaterialfv(GL_FRONT, GL_SPECULAR, duckBeak_mat_specular);
+      glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBeak_mat_diffuse);
+      glMaterialfv(GL_FRONT, GL_SHININESS, duckBeak_mat_shininess);
+      glTranslatef(0.9f, 0.0f, 0.0f);
+      glRotatef(90, 0.0f, 1.0f, 0.0f); 
+      glScalef(0.2f, 0.4f, 0.5f);
+      gluCylinder(gluNewQuadric(), 1.0f, 0.0f, 1.0f, 20, 20);
+  glPopMatrix();
+}
+
+void drawDuckHead() {
+    // Head relative to body
+    glPushMatrix();
+        glTranslatef(0.8f, 1.0f, 0.0f);
+        glScalef(0.6f, 0.6f, 0.6f);
+        gluSphere(gluNewQuadric(), 1.0f, 20, 20);
+        drawDuckBeak();
+    glPopMatrix();
+}
+
+void drawDuck() {
+  glPushMatrix();
+    drawDuckBody();
+    drawDuckTail(); 
+    drawDuckHead();
+  glPopMatrix();
+}
 
 int main(int argc, char **argv) {
   // Initialize GLUT
@@ -211,18 +276,18 @@ void display(void) {
   // Apply modelling transformations M to move robot
   // ModelView matrix is set to IV, where I is identity matrix
   // M = IV
-  drawRobot();
+  drawDuck();
 
   // Example of drawing a mesh (closed cube mesh)
-  glPushMatrix();
+  // glPushMatrix();
   // spin cube
-  glTranslatef(8.0, 0, 3.0);
-  glRotatef(cubeAngle, 0.0, 1.0, 0.0);
-  glTranslatef(-8.0, 0, -3.0);
+  // glTranslatef(8.0, 0, 3.0);
+  // glRotatef(cubeAngle, 0.0, 1.0, 0.0);
+  // glTranslatef(-8.0, 0, -3.0);
   // position and draw cube
-  glTranslatef(8.0, 0, 3.0);
-  cubeMesh->drawCubeMesh();
-  glPopMatrix();
+  // glTranslatef(8.0, 0, 3.0);
+  // cubeMesh->drawCubeMesh();
+  // glPopMatrix();
 
   // Draw ground mesh
   glPushMatrix();
