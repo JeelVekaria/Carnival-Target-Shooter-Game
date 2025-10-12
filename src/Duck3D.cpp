@@ -1,7 +1,7 @@
 /*******************************************************************
                    Hierarchical Multi-Part Model Example
 ********************************************************************/
-#include <Robot.h>
+#include <Duck.h>
 
 // #include <stdlib.h>
 // #include <stdio.h>
@@ -108,6 +108,13 @@ float sensitivity = 0.5f;
 // Direction vector
 float dirX = 0.0f, dirY = 0.0f, dirZ = -1.0f;
 
+// Duck dimensions
+float duckBodyScaleX = 1.2f, duckBodyScaleY = 0.833f * duckBodyScaleX, duckBodyScaleZ = 0.833f * duckBodyScaleX;
+float duckHeadScale = 0.5f * duckBodyScaleX;
+float duckBeakScaleX = 0.3f * duckHeadScale, duckBeakScaleY = 0.6f * duckHeadScale, duckBeakScaleZ = duckHeadScale;
+float duckTailScaleX = 0.5f * duckBodyScaleY, duckTailScaleY = 0.5f * duckBodyScaleY, duckTailScaleZ = 0.5f * duckBodyScaleX ;
+
+
 // Prototypes for functions in this module
 void initOpenGL(int w, int h);
 void display(void);
@@ -128,51 +135,51 @@ void updateCameraDirection();
 void passiveMotion(int x, int y);
 
 void drawDuckBody() {
-    glPushMatrix();
-    glMaterialfv(GL_FRONT, GL_AMBIENT, duckBody_mat_ambient);
-    glMaterialfv(GL_FRONT, GL_SPECULAR, duckBody_mat_specular);
-    glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBody_mat_diffuse);
-    glMaterialfv(GL_FRONT, GL_SHININESS, duckBody_mat_shininess);
-    glTranslatef(0.0f, 0.0f, 0.0f);
-    glScalef(1.2f, 1.0f, 1.0f); 
-    glutSolidSphere(1.0,20,20);
-    glPopMatrix();
-}
-
-void drawDuckTail() {
-    // Tail relative to body
-    glPushMatrix();
-        glTranslatef(-0.75f, 0.2f, 0.0f);
-        glRotatef(-90, 0.0f, 1.0f, 0.0f); 
-        glRotatef(-60, 1.0f, 0.0f, 0.0f);
-        glScalef(0.5f, 0.5f, 0.6f);
-        gluCylinder(gluNewQuadric(), 1.0f, 0.3f, 1.5, 20, 20);
-    glPopMatrix();
-}
-
-void drawDuckBeak() {
-  // Beak relative to head
   glPushMatrix();
-      glMaterialfv(GL_FRONT, GL_AMBIENT, duckBeak_mat_ambient);
-      glMaterialfv(GL_FRONT, GL_SPECULAR, duckBeak_mat_specular);
-      glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBeak_mat_diffuse);
-      glMaterialfv(GL_FRONT, GL_SHININESS, duckBeak_mat_shininess);
-      glTranslatef(0.9f, 0.0f, 0.0f);
-      glRotatef(90, 0.0f, 1.0f, 0.0f); 
-      glScalef(0.2f, 0.4f, 0.5f);
-      gluCylinder(gluNewQuadric(), 1.0f, 0.0f, 1.0f, 20, 20);
+      glMaterialfv(GL_FRONT, GL_AMBIENT, duckBody_mat_ambient);
+      glMaterialfv(GL_FRONT, GL_SPECULAR, duckBody_mat_specular);
+      glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBody_mat_diffuse);
+      glMaterialfv(GL_FRONT, GL_SHININESS, duckBody_mat_shininess);
+      glTranslatef(0.0f, 0.0f, 0.0f);
+      glScalef(duckBodyScaleX, duckBodyScaleY, duckBodyScaleZ);
+      glutSolidSphere(1.0, 20, 20);
   glPopMatrix();
 }
 
-void drawDuckHead() {
-    // Head relative to body
-    glPushMatrix();
-        glTranslatef(0.8f, 1.0f, 0.0f);
-        glScalef(0.6f, 0.6f, 0.6f);
-        gluSphere(gluNewQuadric(), 1.0f, 20, 20);
-        drawDuckBeak();
-    glPopMatrix();
+void drawDuckTail() {
+  glPushMatrix();
+      glTranslatef(-0.6f * duckBodyScaleX, 0.2f * duckBodyScaleY, 0.0f); // relative to body
+      glRotatef(-90, 0.0f, 1.0f, 0.0f);
+      glRotatef(-60, 1.0f, 0.0f, 0.0f);
+      glScalef(duckTailScaleX, duckTailScaleY, duckTailScaleZ);
+      gluCylinder(gluNewQuadric(), 1.0f, 0.3f, 1.5, 20, 20);
+  glPopMatrix();
 }
+
+
+void drawDuckBeak() {
+  glPushMatrix();
+    glMaterialfv(GL_FRONT, GL_AMBIENT, duckBeak_mat_ambient);
+    glMaterialfv(GL_FRONT, GL_SPECULAR, duckBeak_mat_specular);
+    glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBeak_mat_diffuse);
+    glMaterialfv(GL_FRONT, GL_SHININESS, duckBeak_mat_shininess);
+    glTranslatef(0.9f, 0.0f, 0.0f); // relative to head
+    glRotatef(90, 0.0f, 1.0f, 0.0f);
+    glScalef(duckBeakScaleX, duckBeakScaleY, duckBeakScaleZ);
+    gluCylinder(gluNewQuadric(), 1.0f, 0.0f, 1.0f, 20, 20);
+  glPopMatrix();
+}
+
+
+void drawDuckHead() {
+  glPushMatrix();
+      glTranslatef(0.8f * duckBodyScaleX, 1.0f * duckBodyScaleY, 0.0f); // relative to body
+      glScalef(duckHeadScale, duckHeadScale, duckHeadScale);
+      gluSphere(gluNewQuadric(), 1.0f, 20, 20);
+      drawDuckBeak(); // Beak nested inside head
+  glPopMatrix();
+}
+
 
 void drawDuck() {
   glPushMatrix();
@@ -188,7 +195,7 @@ int main(int argc, char **argv) {
   glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH);
   glutInitWindowSize(vWidth, vHeight);
   glutInitWindowPosition(200, 30);
-  glutCreateWindow("3D Hierarchical Example");
+  glutCreateWindow("Carnival Target Shooter Game");
 
   // Initialize GL
   initOpenGL(vWidth, vHeight);
