@@ -63,10 +63,15 @@ GLfloat booth_mat_diffuse[]   = {0.2f, 0.2f, 0.2f, 1.0f};
 GLfloat booth_mat_specular[]  = {0.0f, 0.0f, 0.0f, 1.0f}; 
 GLfloat booth_mat_shininess[] = {0.0f};                   
 
-GLfloat boothRoof_mat_ambient[]   = {0.02f, 0.01f, 0.01f, 1.0f}; // Very low ambient reflectance
-GLfloat boothRoof_mat_diffuse[]   = {0.15f, 0.07f, 0.03f, 1.0f}; // Deep brown under directional light
-GLfloat boothRoof_mat_specular[]  = {0.02f, 0.01f, 0.01f, 1.0f}; // Minimal specular reflection
-GLfloat boothRoof_mat_shininess[] = {0.0f};                      // Soft, broad highlights
+GLfloat boothRoof_mat_ambient[]   = {0.02f, 0.01f, 0.01f, 1.0f}; 
+GLfloat boothRoof_mat_diffuse[]   = {0.15f, 0.07f, 0.03f, 1.0f}; 
+GLfloat boothRoof_mat_specular[]  = {0.02f, 0.01f, 0.01f, 1.0f}; 
+GLfloat boothRoof_mat_shininess[] = {0.0f};
+
+GLfloat waves_mat_diffuse[]   = {0.6f, 0.85f, 1.0f, 1.0f};  
+GLfloat waves_mat_specular[]  = {0.1f, 0.2f, 0.3f, 1.0f};   
+GLfloat waves_mat_shininess[] = {5.0f};                     
+               
 
 GLfloat robotBody_mat_ambient[] = {0.0f, 0.0f, 0.0f, 1.0f};
 GLfloat robotBody_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
@@ -129,6 +134,14 @@ float boothWidth = 16.0f;
 float boothHeight = 6.0f;
 float boothDepth = 4.0f;
 
+// Waves Dimensions
+int numWaves = 6;           
+float wallLength = 10.0f;   
+float wallHeight = 2.0f;    
+float waveAmplitude = 1.0f;
+int segments = 100;        
+
+
 // Prototypes for functions in this module
 void initOpenGL(int w, int h);
 void display(void);
@@ -147,10 +160,11 @@ void drawRightArm();
 // Camera Movement functions
 void updateCameraDirection();
 void passiveMotion(int x, int y);
-// Draw Ground
+
 void drawGroundMesh();
-// Draw Booth
 void drawBooth();
+void drawWaves();
+
 
 void drawDuckBody() {
   glPushMatrix();
@@ -532,8 +546,39 @@ void drawBooth() {
     drawBoothBase();
     drawBoothPillers();
     drawBoothRoof();
+    drawWaves();
   glPopMatrix();
 }
+
+
+void drawWaves() {
+    float dx = wallLength / segments;
+    float frequency = numWaves * 2.0f * 3.14 / wallLength;
+    glTranslatef(-0.5,0.5,0);
+    glScalef(0.1,0.1,1);
+    glMaterialfv(GL_FRONT, GL_SPECULAR, waves_mat_specular);
+    glMaterialfv(GL_FRONT, GL_DIFFUSE, waves_mat_diffuse);
+    glMaterialfv(GL_FRONT, GL_SHININESS, waves_mat_shininess);
+    glBegin(GL_QUADS);
+    for (int i = 0; i < segments; ++i) {
+        float x0 = i * dx;
+        float x1 = (i + 1) * dx;
+
+        float y0 = (wallHeight + waveAmplitude * cos(frequency * x0))+0.5;
+        float y1 = (wallHeight + waveAmplitude * cos(frequency * x1))+0.5;
+
+        // Front face quad
+        glColor3f(0.6f, 0.6f, 0.6f); // Gray wall
+        glVertex3f(x0, 0.0f, 0.0f);  // Bottom left
+        glVertex3f(x1, 0.0f, 0.0f);  // Bottom right
+        glVertex3f(x1, y1, 0.0f);    // Top right
+        glVertex3f(x0, y0, 0.0f);    // Top left
+    }
+    glEnd();
+}
+
+
+
 
 // Callback, handles input from the keyboard, non-arrow keys
 void keyboard(unsigned char key, int x, int y) {
