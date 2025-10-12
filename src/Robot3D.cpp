@@ -87,6 +87,17 @@ QuadMesh *groundMesh = NULL;
 // Default Ground Mesh Size
 int meshSize = 16;
 
+// Camera
+float camX = 0.0f, camY = 6.0f, camZ = 22.0f;
+float yaw = -90.0f, pitch = 0.0f;
+float lastX = 400, lastY = 300;
+bool firstMouse = true;
+float speed = 2.0f;
+float sensitivity = 0.5f;
+
+// Direction vector
+float dirX = 0.0f, dirY = 0.0f, dirZ = -1.0f;
+
 // Prototypes for functions in this module
 void initOpenGL(int w, int h);
 void display(void);
@@ -102,6 +113,9 @@ void drawHead();
 void drawLowerBody();
 void drawLeftArm();
 void drawRightArm();
+// Camera Movement functions
+void updateCameraDirection();
+void passiveMotion(int x, int y);
 
 int main(int argc, char **argv) {
   // Initialize GLUT
@@ -120,6 +134,7 @@ int main(int argc, char **argv) {
   glutMouseFunc(mouse);
   glutMotionFunc(mouseMotionHandler);
   glutKeyboardFunc(keyboard);
+  glutPassiveMotionFunc(passiveMotion);
   glutSpecialFunc(functionKeys);
 
   // Start event loop, never returns
@@ -188,7 +203,9 @@ void display(void) {
   // Create Viewing Matrix V
   // Set up the camera at position (0, 6, 22) looking at the origin, up along
   // positive y axis
-  gluLookAt(0.0, 6.0, 22.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0); // M = IV
+  gluLookAt(camX, camY, camZ,
+            camX + dirX, camY + dirY, camZ + dirZ,
+            0.0f, 1.0f, 0.0f);
 
   // Draw Robot
   // Apply modelling transformations M to move robot
@@ -392,35 +409,35 @@ bool stop = false;
 
 // Callback, handles input from the keyboard, non-arrow keys
 void keyboard(unsigned char key, int x, int y) {
-  switch (key) {
-  case 't':
+   // Normalize direction vector
+    float len = sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
+    float normDirX = dirX / len;
+    float normDirZ = dirZ / len;
 
-    break;
-  case 'r':
-    robotAngle += 2.0;
-    break;
-  case 'R':
-    robotAngle -= 2.0;
-    break;
-  case 'a':
-    shoulderAngle += 2.0;
-    break;
-  case 'A':
-    shoulderAngle -= 2.0;
-    break;
-  case 'g':
-    gunAngle += 2.0;
-    break;
-  case 'G':
-    gunAngle -= 2.0;
-    break;
-  case 's':
-    glutTimerFunc(10, animationHandler, 0);
-    break;
-  case 'S':
-    stop = true;
-    break;
-  }
+    // Compute right vector (cross product of direction and up)
+    float rightX = -normDirZ;
+    float rightZ = normDirX;
+
+    switch (key) {
+        case 'w': // Move forward
+            camX += normDirX * speed;
+            camZ += normDirZ * speed;
+            break;
+        case 's': // Move backward
+            camX -= normDirX * speed;
+            camZ -= normDirZ * speed;
+            break;
+        case 'a': // Strafe left
+            camX -= rightX * speed;
+            camZ -= rightZ * speed;
+            break;
+        case 'd': // Strafe right
+            camX += rightX * speed;
+            camZ += rightZ * speed;
+            break;
+        case 27: // ESC
+            exit(0);
+    }
 
   glutPostRedisplay(); // Trigger a window redisplay
 }
@@ -477,4 +494,39 @@ void mouseMotionHandler(int xMouse, int yMouse) {
   }
 
   glutPostRedisplay(); // Trigger a window redisplay
+}
+
+void updateCameraDirection() {
+    float radYaw = yaw * 3.14 / 180.0f;
+    float radPitch = pitch * 3.14 / 180.0f;
+
+    dirX = cos(radYaw) * cos(radPitch);
+    dirY = sin(radPitch);
+    dirZ = sin(radYaw) * cos(radPitch);
+}
+
+
+void passiveMotion(int x, int y) {
+    if (firstMouse) {
+        lastX = x;
+        lastY = y;
+        firstMouse = false;
+    }
+
+    float offsetX = x - lastX;
+    float offsetY = lastY - y;
+    lastX = x;
+    lastY = y;
+
+    offsetX *= sensitivity;
+    offsetY *= sensitivity;
+
+    yaw += offsetX;
+    pitch += offsetY;
+
+    if (pitch > 89.0f) pitch = 89.0f;
+    if (pitch < -89.0f) pitch = -89.0f;
+
+    updateCameraDirection();
+    glutPostRedisplay();
 }
