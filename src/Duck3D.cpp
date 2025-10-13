@@ -123,23 +123,30 @@ float sensitivity = 1.0f;
 // Direction vector
 float dirX = 0.0f, dirY = 0.0f, dirZ = -1.0f;
 
-// Duck dimensions
-float duckBodyScaleX = 1.0f, duckBodyScaleY = 0.833f * duckBodyScaleX, duckBodyScaleZ = 0.833f * duckBodyScaleX;
-float duckHeadScale = 0.5f * duckBodyScaleX;
-float duckBeakScaleX = 0.3f * duckHeadScale, duckBeakScaleY = 0.6f * duckHeadScale, duckBeakScaleZ = duckHeadScale;
-float duckTailScaleX = 0.5f * duckBodyScaleY, duckTailScaleY = 0.5f * duckBodyScaleY, duckTailScaleZ = 0.5f * duckBodyScaleX ;
-
-// Booth Dimensions
-float boothWidth = 16.0f;
-float boothHeight = 6.0f;
-float boothDepth = 4.0f;
-
 // Waves Dimensions
 int numWaves = 6;           
 float wallLength = 10.0f;   
 float wallHeight = 2.0f;    
 float waveAmplitude = 1.0f;
 int segments = 100;        
+float dx = wallLength / segments;
+float frequency = numWaves * 2.0f * 3.14 / wallLength; // Use M_PI for precision
+
+// Duck dimensions
+float duckBodyScaleX = 1.0f, duckBodyScaleY = 0.833f * duckBodyScaleX, duckBodyScaleZ = 0.833f * duckBodyScaleX;
+float duckHeadScale = 0.5f * duckBodyScaleX;
+float duckBeakScaleX = 0.3f * duckHeadScale, duckBeakScaleY = 0.6f * duckHeadScale, duckBeakScaleZ = duckHeadScale;
+float duckTailScaleX = 0.5f * duckBodyScaleY, duckTailScaleY = 0.5f * duckBodyScaleY, duckTailScaleZ = 0.5f * duckBodyScaleX ;
+float duckXPos = -6.3, duckStartingYPos = -15, duckYPos = duckStartingYPos + (wallHeight + waveAmplitude * sin(frequency * (duckXPos*0.62)));
+float spin = 0.0f;
+bool duckHit = false;
+bool hasBeenHitOnce = false;
+// Booth Dimensions
+float boothWidth = 16.0f;
+float boothHeight = 6.0f;
+// float boothDepth = 4.0f;
+float boothDepth = 0.1f;
+
 
 
 // Prototypes for functions in this module
@@ -164,6 +171,8 @@ void passiveMotion(int x, int y);
 void drawGroundMesh();
 void drawBooth();
 void drawWaves();
+
+void animateDuck();
 
 
 void drawDuckBody() {
@@ -211,10 +220,22 @@ void drawDuckHead() {
       drawDuckBeak(); // Beak nested inside head
   glPopMatrix();
 }
-
-
+float spinX=0;
+enum DuckPhase { TOP_STRAIGHT, RIGHT_ARC, BOTTOM_STRAIGHT, LEFT_ARC };
+DuckPhase duckPhase = TOP_STRAIGHT;
 void drawDuck() {
   glPushMatrix();
+    glTranslatef(duckXPos, duckYPos, 0);
+    // glRotatef(spin,0,0,1.0);
+    if(duckHit){
+      if(abs(spinX)<90){
+        glRotatef(spinX,-1.0,0,0);
+        spinX+=2;
+      } else {
+        spinX=90;
+        glRotatef(spinX,-1.0,0,0);
+      }
+    } 
     drawDuckBody();
     drawDuckTail(); 
     drawDuckHead();
@@ -552,8 +573,6 @@ void drawBooth() {
 
 
 void drawWaves() {
-    float dx = wallLength / segments;
-    float frequency = numWaves * 2.0f * 3.14 / wallLength;
     glTranslatef(-0.5,0.5,0);
     glScalef(0.1,0.1,1);
     glMaterialfv(GL_FRONT, GL_SPECULAR, waves_mat_specular);
@@ -564,8 +583,8 @@ void drawWaves() {
         float x0 = i * dx;
         float x1 = (i + 1) * dx;
 
-        float y0 = (wallHeight + waveAmplitude * cos(frequency * x0))+0.5;
-        float y1 = (wallHeight + waveAmplitude * cos(frequency * x1))+0.5;
+        float y0 = (wallHeight + waveAmplitude * sin(frequency * x0))+0.5;
+        float y1 = (wallHeight + waveAmplitude * sin(frequency * x1))+0.5;
 
         // Front face quad
         glColor3f(0.6f, 0.6f, 0.6f); // Gray wall
@@ -578,6 +597,82 @@ void drawWaves() {
 }
 
 
+const float leftX   = -7.5f;                          // leftmost point
+const float rightX  =  7.5f;                          // start arc on right
+const float topY0 = duckStartingYPos + wallHeight;    // raise top line
+const float botY0 = duckStartingYPos - 1.0f;              // lower bottom line
+const float R = 0.5f * (topY0 - botY0);                   // recompute radius
+
+const float cy      = 0.5f * (topY0 + botY0);
+const float cxR     = rightX;                         // right arc center x
+const float cxL     = leftX;                          // left arc center x
+
+// Motion parameters
+const float xSpeedFactor = 1.5f;    // 1.0 = baseline, >1 = faster along x
+const float linSpeed     = 0.06f * xSpeedFactor;  // increased horizontal speed
+const float freq         = frequency;             // same frequency
+const float amp          = waveAmplitude;         // same amplitude
+
+
+inline float deg2rad(float d){ return d * 3.14159265f / 180.0f; }
+
+// DuckPhase duckPhase = TOP_STRAIGHT;
+float arcThetaDeg = 90.0f;  // used on arcs only (90°→-90° clockwise)
+
+void animateDuck(int){
+    // keep arc angular speed matched to linear speed: v = R * ω
+    const float angSpeedDeg = (linSpeed / R) * (180.0f / 3.14159265f);
+
+    switch (duckPhase){
+      case TOP_STRAIGHT: {
+          duckXPos += linSpeed;                                   // faster forward
+          duckYPos  = topY0 + amp * sinf(freq * duckXPos*0.66);        // same wave
+          spin      = 0.0f;
+          if (duckXPos >= rightX) {                               // at 7.5, start arc
+              arcThetaDeg = 90.0f;
+              duckPhase   = RIGHT_ARC;
+          }
+      } break;
+
+      case RIGHT_ARC: {
+          arcThetaDeg -= angSpeedDeg;             // clockwise 90°→-90°
+          float th = deg2rad(arcThetaDeg);
+          duckXPos = cxR + R * cosf(th);
+          duckYPos = cy  + R * sinf(th);
+          spin     = arcThetaDeg - 90.0f;         // tangent direction
+          if (arcThetaDeg <= -90.0f) {
+              duckPhase = BOTTOM_STRAIGHT;
+          }
+      } break;
+
+      case BOTTOM_STRAIGHT: {
+          duckXPos -= linSpeed;
+          // duckYPos  = botY0 + amp * sinf(freq * duckXPos); // keep waves if wanted
+          spin      = 180.0f;                   // facing left
+          if (duckXPos <= leftX) {              // enter left arc
+              arcThetaDeg = -90.0f;             // start at bottom of circle
+              duckPhase   = LEFT_ARC;
+          }
+      } break;
+
+      case LEFT_ARC: {
+        arcThetaDeg -= angSpeedDeg;                 // clockwise: -90° → -270°
+        float th = deg2rad(arcThetaDeg);
+        duckXPos = cxL + R * cosf(th);              // left arc center
+        duckYPos = cy  + R * sinf(th);
+        spin = arcThetaDeg - 90.0f;
+        if (arcThetaDeg <= -270.0f) {               // reached the TOP
+            duckPhase = TOP_STRAIGHT;
+            duckHit=false;
+            spinX=0;
+
+        }
+      } break;
+    }
+
+    glutPostRedisplay();
+    glutTimerFunc(30, animateDuck, 0);
+}
 
 
 // Callback, handles input from the keyboard, non-arrow keys
@@ -592,6 +687,13 @@ void keyboard(unsigned char key, int x, int y) {
     float rightZ = normDirX;
 
     switch (key) {
+        case 'r': 
+            glutTimerFunc(0, animateDuck, -1);
+            break;
+        case 'f': 
+            duckHit = true;
+            hasBeenHitOnce = true;
+            break;
         case 'w': // Move forward
             camX += normDirX * speed;
             camZ += normDirZ * speed;
