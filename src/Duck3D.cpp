@@ -45,6 +45,9 @@ float gunAngle = -25.0;
 // Spin Cube Mesh
 float cubeAngle = 0.0;
 
+
+float globalW;
+float globalH;
 // Lighting/shading and material properties for robot - upcoming lecture - just
 // copy for now Robot RGBA material properties (NOTE: we will learn about this
 // later in the semester)
@@ -113,7 +116,13 @@ QuadMesh *groundMesh = NULL;
 int meshSize = 16;
 
 // Camera
-float camX = 0.0f, camY = -18.0f, camZ = 16.0f;
+float camX = 0.0f, camY = -12.0f, camZ = 16.0f;
+float camZoom = 16.0f; // Initial zoom (distance from booth)
+const float camZoomMin = 6.0f;
+const float camZoomMax = 40.0f;
+const float camMoveLimitX = 12.0f;
+const float camMoveLimitY = -2.0f;
+const float camMoveLimitYMin = -30.0f;
 float yaw = -90.0f, pitch = 0.0f;
 float lastX = 400, lastY = 300;
 bool firstMouse = true;
@@ -177,6 +186,146 @@ void drawWaves();
 void animateDuck();
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+float groundVertices[] = {
+    -15.f, 0.0f, -15.0f,  // Bottom left
+     15.0f, 0.0f, -15.0f,  // Bottom right
+     15.0f, 0.0f,  15.0f,  // Top right
+    -15.0f, 0.0f,  15.0f   // Top left
+};
+
+unsigned int groundIndices[] = {
+    0, 1, 2,  // First triangle
+    2, 3, 0   // Second triangle
+};
+
+const char* vertexShaderSource = R"(
+#version 330 core
+layout(location = 0) in vec3 aPos;
+
+uniform mat4 model;
+uniform mat4 view;
+uniform mat4 projection;
+
+void main() {
+    gl_Position = projection * view * model * vec4(aPos, 1.0);
+}
+
+)";
+
+const char* fragmentShaderSource = R"(
+#version 330 core
+out vec4 FragColor;
+void main() {
+    FragColor = vec4(0.2, 0.8, 0.2, 1.0); 
+}
+)";
+
+GLuint shaderProgram, VAO, VBO, EBO;
+
+void compileShaders() {
+    GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
+    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
+    glCompileShader(vertexShader);
+
+    GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
+    glCompileShader(fragmentShader);
+
+    shaderProgram = glCreateProgram();
+    glAttachShader(shaderProgram, vertexShader);
+    glAttachShader(shaderProgram, fragmentShader);
+    glLinkProgram(shaderProgram);
+
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+}
+
+void drawCustomGroundMesh() {
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
+    glGenBuffers(1, &EBO);
+    glTranslatef(0.0f, -20.0f, 0.0f);
+
+    glBindVertexArray(VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(groundVertices), groundVertices, GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(groundIndices), groundIndices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+
+
+
+void setShaderMatrices(GLuint shaderProgram, int width, int height, glm::vec3 position) {
+    glm::mat4 model = glm::translate(position);
+    glm::mat4 view = glm::lookAt(
+        glm::vec3(camX, camY, camZ),
+        glm::vec3(camX + dirX, camY + dirY, camZ + dirZ),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+
+    
+    glm::mat4 projection = glm::perspective(
+        glm::radians(60.0f),
+        static_cast<float>(width) / height,
+        0.1f,
+        100.0f
+    );
+
+    GLint modelLoc = glGetUniformLocation(shaderProgram, "model");
+    GLint viewLoc  = glGetUniformLocation(shaderProgram, "view");
+    GLint projLoc  = glGetUniformLocation(shaderProgram, "projection");
+
+    
+
+    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+    glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 void drawDuckBody() {
   glPushMatrix();
       glMaterialfv(GL_FRONT, GL_AMBIENT, duckBody_mat_ambient);
@@ -185,7 +334,7 @@ void drawDuckBody() {
       glMaterialfv(GL_FRONT, GL_SHININESS, duckBody_mat_shininess);
       glTranslatef(0.0f, 0.0f, 0.0f);
       glScalef(duckBodyScaleX, duckBodyScaleY, duckBodyScaleZ);
-      glutSolidSphere(1.0, 20, 20);
+      gluSphere(gluNewQuadric(), 1.0f, 20, 20);
   glPopMatrix();
 }
 
@@ -258,16 +407,17 @@ int main(int argc, char **argv) {
   glutInitWindowPosition(200, 30);
   glutCreateWindow("Carnival Target Shooter Game");
 
-  // Initialize GL
   initOpenGL(vWidth, vHeight);
+	glewInit();
+  compileShaders();
 
   // Register callback functions
+  glutKeyboardFunc(keyboard);
   glutDisplayFunc(display);
   glutReshapeFunc(reshape);
   glutMouseFunc(mouse);
   glutMotionFunc(mouseMotionHandler);
-  glutKeyboardFunc(keyboard);
-  glutPassiveMotionFunc(passiveMotion);
+  // glutPassiveMotionFunc(passiveMotion); ; //Uncomment to enable mouse look- not a requirement for this assignment
   glutSpecialFunc(functionKeys);
 
   // Start event loop, never returns
@@ -312,19 +462,6 @@ void initOpenGL(int w, int h) {
   Vector3 dir2v = Vector3(0.0f, 0.0f, -1.0f);
   groundMesh = new QuadMesh(meshSize, 32.0);
   groundMesh->InitMesh(meshSize, origin, 32.0, 32.0, dir1v, dir2v);
-
-  Vector3 ambient = Vector3(0.0f, 0.05f, 0.0f);
-  Vector3 diffuse = Vector3(0.4f, 0.8f, 0.4f);
-  Vector3 specular = Vector3(0.04f, 0.04f, 0.04f);
-  float shininess = 0.2;
-  groundMesh->SetMaterial(ambient, diffuse, specular, shininess);
-
-  cubeMesh = new CubeMesh();
-  ambient = Vector3(0.05f, 0.00f, 0.0f);
-  diffuse = Vector3(0.05f, 0.0f, 0.0f);
-  specular = Vector3(0.5f, 0.5f, 0.5f);
-  shininess = 4.0;
-  cubeMesh->setMaterial(ambient, diffuse, specular, shininess);
 }
 
 // Callback, called whenever GLUT determines that the window should be
@@ -332,22 +469,22 @@ void initOpenGL(int w, int h) {
 void display(void) {
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  glLoadIdentity(); // M = I
-  // Create Viewing Matrix V
-  // Set up the camera at position (0, 6, 22) looking at the origin, up along
-  // positive y axis
+  glLoadIdentity();
   gluLookAt(camX, camY, camZ,
             camX + dirX, camY + dirY, camZ + dirZ,
             0.0f, 1.0f, 0.0f);
 
-  // Draw Robot
-  // Apply modelling transformations M to move robot
-  // ModelView matrix is set to IV, where I is identity matrix
-  // M = IV
   drawDuck();
-  // drawRobot();
   drawBooth();
-  drawGroundMesh();
+  drawCustomGroundMesh();
+
+glUseProgram(shaderProgram);
+setShaderMatrices(shaderProgram, vWidth, vHeight, glm::vec3(0.0f, -20.0f, 0.0f));
+  glBindVertexArray(VAO);
+  glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+  glBindVertexArray(0);
+glUseProgram(0);
+
 
   glutSwapBuffers(); // Double buffering, swap buffers
 }
@@ -508,6 +645,8 @@ void drawRightArm() {
 
 // Callback, called at initialization and whenever user resizes the window.
 void reshape(int w, int h) {
+  globalW = w;
+  globalH = h;
   // Set up viewport, projection, then change to modelview matrix mode -
   // display function will then set up camera and do modeling transforms.
   glViewport(0, 0, (GLsizei)w, (GLsizei)h);
@@ -529,7 +668,9 @@ bool stop = false;
 void drawGroundMesh() {
   glPushMatrix();
     glTranslatef(0.0, -21.0, 0.0);
-    groundMesh->DrawMesh(meshSize);
+    // glUseProgram(progID);
+    groundMesh->DrawMeshVBO(meshSize);
+    glUseProgram(0);
   glPopMatrix();
 }
 
@@ -587,6 +728,7 @@ void drawWaves() {
     glMaterialfv(GL_FRONT, GL_DIFFUSE, waves_mat_diffuse);
     glMaterialfv(GL_FRONT, GL_SHININESS, waves_mat_shininess);
     glBegin(GL_QUADS);
+    float thickness = 0.04f;
     for (int i = 0; i < segments; ++i) {
         float x0 = i * dx;
         float x1 = (i + 1) * dx;
@@ -600,6 +742,26 @@ void drawWaves() {
         glVertex3f(x1, 0.0f, 0.0f);  // Bottom right
         glVertex3f(x1, y1, 0.0f);    // Top right
         glVertex3f(x0, y0, 0.0f);    // Top left
+
+        
+          // Back face quad (z = -thickness)
+          glVertex3f(x0, 0.0f, -thickness);
+          glVertex3f(x1, 0.0f, -thickness);
+          glVertex3f(x1, y1, -thickness);
+          glVertex3f(x0, y0, -thickness);
+
+          // Side quads (connect front and back)
+          // Left side
+          glVertex3f(x0, 0.0f, 0.0f);
+          glVertex3f(x0, 0.0f, -thickness);
+          glVertex3f(x0, y0, -thickness);
+          glVertex3f(x0, y0, 0.0f);
+
+          // Right side
+          glVertex3f(x1, 0.0f, 0.0f);
+          glVertex3f(x1, 0.0f, -thickness);
+          glVertex3f(x1, y1, -thickness);
+          glVertex3f(x1, y1, 0.0f);
     }
     glEnd();
 }
@@ -696,6 +858,7 @@ void keyboard(unsigned char key, int x, int y) {
             } 
             break;
         case 'w': // Move forward
+        // std::cout<<"asdasds";
             camX += normDirX * speed;
             camZ += normDirZ * speed;
             break;
@@ -714,6 +877,53 @@ void keyboard(unsigned char key, int x, int y) {
     }
 
   glutPostRedisplay(); // Trigger a window redisplay
+}
+
+// Mouse button callback - use only if you want to
+void mouse(int button, int state, int x, int y) {
+  currentButton = button;
+  if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN) {
+    // Right mouse pressed: start zoom
+    lastY = y;
+  }
+  if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) {
+    // Left mouse pressed: start move
+    lastX = x;
+    lastY = y;
+  }
+  glutPostRedisplay();
+}
+
+// Mouse motion callback - use only if you want to
+void mouseMotionHandler(int xMouse, int yMouse) {
+  if (currentButton == GLUT_RIGHT_BUTTON) {
+    // Zoom in/out
+    float dy = yMouse - lastY;
+    lastY = yMouse;
+    camZoom -= dy * 0.2f; // Sensitivity
+    if (camZoom < camZoomMin) camZoom = camZoomMin;
+    if (camZoom > camZoomMax) camZoom = camZoomMax;
+    camZ = camZoom;
+    glutPostRedisplay();
+    return;
+  }
+  if (currentButton == GLUT_LEFT_BUTTON) {
+    // Rotate camera around booth
+    float dx = xMouse - lastX;
+    float dy = yMouse - lastY;
+    lastX = xMouse;
+    lastY = yMouse;
+    yaw += dx * 0.3f; // Sensitivity
+    pitch -= dy * 0.3f;
+    if (pitch > 40.0f) pitch = 40.0f;
+    if (pitch < -40.0f) pitch = -40.0f;
+    if (yaw < -125.0f) yaw = -125.0f;
+    if (yaw > -55.0f) yaw = -55.0f;
+    updateCameraDirection();
+    glutPostRedisplay();
+    return;
+  }
+  glutPostRedisplay();
 }
 
 void animationHandler(int param) {
@@ -739,36 +949,6 @@ void functionKeys(int key, int x, int y) {
   glutPostRedisplay(); // Trigger a window redisplay
 }
 
-// Mouse button callback - use only if you want to
-void mouse(int button, int state, int x, int y) {
-  currentButton = button;
-
-  switch (button) {
-  case GLUT_LEFT_BUTTON:
-    if (state == GLUT_DOWN) {
-      ;
-    }
-    break;
-  case GLUT_RIGHT_BUTTON:
-    if (state == GLUT_DOWN) {
-      ;
-    }
-    break;
-  default:
-    break;
-  }
-
-  glutPostRedisplay(); // Trigger a window redisplay
-}
-
-// Mouse motion callback - use only if you want to
-void mouseMotionHandler(int xMouse, int yMouse) {
-  if (currentButton == GLUT_LEFT_BUTTON) {
-    ;
-  }
-
-  glutPostRedisplay(); // Trigger a window redisplay
-}
 
 void updateCameraDirection() {
     float radYaw = yaw * 3.14 / 180.0f;
