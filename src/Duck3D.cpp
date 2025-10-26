@@ -8,6 +8,7 @@
 
 const int vWidth = 650;  // Viewport width in pixels
 const int vHeight = 500; // Viewport height in pixels
+glm::mat4 projection;
 bool gameStarted = false;
 // Lighting/shading and material properties for robot - upcoming lecture - just
 // copy for now Robot RGBA material properties (NOTE: we will learn about this
@@ -91,6 +92,7 @@ DuckPhase duckPhase = TOP_STRAIGHT;
 float boothWidth = 16.0f;
 float boothHeight = 6.0f;
 float boothDepth = 4.0f;
+bool hideBooth = false;
 
 // Prototypes for functions in this module
 void initOpenGL(int w, int h);
@@ -165,17 +167,17 @@ void compileShaders()
 }
 void setShaderMatrices(GLuint shaderProgram, int width, int height, glm::vec3 position)
 {
-  glm::mat4 model = glm::translate(position);
   glm::mat4 view = glm::lookAt(
-      glm::vec3(camX, camY, camZ),
-      glm::vec3(camX + dirX, camY + dirY, camZ + dirZ),
-      glm::vec3(0.0f, 1.0f, 0.0f));
-
-  glm::mat4 projection = glm::perspective(
+    glm::vec3(camX, camY, camZ),
+    glm::vec3(camX + dirX, camY + dirY, camZ + dirZ),
+    glm::vec3(0.0f, 1.0f, 0.0f));
+    projection = glm::perspective(
       glm::radians(60.0f),
-      static_cast<float>(width) / height,
-      0.1f,
-      100.0f);
+      (float)width / height,
+      0.2f,
+      140.0f
+    );
+glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
 
   GLint modelLoc = glGetUniformLocation(shaderProgram, "model");
   GLint viewLoc = glGetUniformLocation(shaderProgram, "view");
@@ -398,7 +400,9 @@ void drawBoothBase()
   glMaterialfv(GL_FRONT, GL_SHININESS, booth_mat_shininess);
   glTranslatef(0.0, -18, 0);
   glScalef(boothWidth, boothHeight, boothDepth);
-  glutSolidCube(1);
+  if (!hideBooth) {
+    glutSolidCube(1);
+  }
 }
 
 void drawBoothPillers()
@@ -584,6 +588,9 @@ void keyboard(unsigned char key, int x, int y)
       glutTimerFunc(0, animateDuck, -1);
     }
     gameStarted = true;
+    break;
+  case 'h':
+    hideBooth = !hideBooth;
     break;
   case 'f':
     if (duckPhase == TOP_STRAIGHT)
