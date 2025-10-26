@@ -6,8 +6,8 @@
 #include "QuadMesh.h"
 #include "Vectors.h"
 
-const int vWidth = 650;  // Viewport width in pixels
-const int vHeight = 500; // Viewport height in pixels
+int vWidth = 650;  // Viewport width in pixels
+int vHeight = 500; // Viewport height in pixels
 glm::mat4 projection;
 bool gameStarted = false;
 // Lighting/shading and material properties for robot - upcoming lecture - just
@@ -105,23 +105,11 @@ void keyboard(unsigned char key, int x, int y);
 // Camera Movement functions
 void updateCameraDirection();
 
-void drawGroundMesh();
+void drawGround();
 void drawBooth();
 void drawWaves();
 
 void animateDuck();
-
-float groundVertices[] = {
-    -15.f, 0.0f, -15.0f, // Bottom left
-    15.0f, 0.0f, -15.0f, // Bottom right
-    15.0f, 0.0f, 15.0f,  // Top right
-    -15.0f, 0.0f, 15.0f  // Top left
-};
-
-unsigned int groundIndices[] = {
-    0, 1, 2, // First triangle
-    2, 3, 0  // Second triangle
-};
 
 const char *vertexShaderSource = R"(
 #version 330 core
@@ -134,7 +122,6 @@ uniform mat4 projection;
 void main() {
     gl_Position = projection * view * model * vec4(aPos, 1.0);
 }
-
 )";
 
 const char *fragmentShaderSource = R"(
@@ -161,23 +148,21 @@ void compileShaders()
   glAttachShader(shaderProgram, vertexShader);
   glAttachShader(shaderProgram, fragmentShader);
   glLinkProgram(shaderProgram);
-
-  glDeleteShader(vertexShader);
-  glDeleteShader(fragmentShader);
 }
 void setShaderMatrices(GLuint shaderProgram, int width, int height, glm::vec3 position)
 {
+  glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
+
   glm::mat4 view = glm::lookAt(
     glm::vec3(camX, camY, camZ),
     glm::vec3(camX + dirX, camY + dirY, camZ + dirZ),
     glm::vec3(0.0f, 1.0f, 0.0f));
-    projection = glm::perspective(
+
+  glm::mat4 projection = glm::perspective(
       glm::radians(60.0f),
       (float)width / height,
       0.2f,
-      140.0f
-    );
-glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
+      140.0f);
 
   GLint modelLoc = glGetUniformLocation(shaderProgram, "model");
   GLint viewLoc = glGetUniformLocation(shaderProgram, "view");
@@ -188,26 +173,39 @@ glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
   glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
 }
 
-void drawCustomGroundMesh()
+GLfloat squareVertices[] = {
+    // First triangle
+    -15.0f, 0.0f, -15.0f,  // Bottom-left  __.
+     15.0f, 0.0f, -15.0f,  // Bottom-right \ |.
+     15.0f, 0.0f,  15.0f,  // Top-right     \|.
+
+    // Second triangle
+     15.0f, 0.0f,  15.0f,  // Top-right    |\  .   
+    -15.0f, 0.0f,  15.0f,  // Top-left     | \ .
+    -15.0f, 0.0f, -15.0f   // Bottom-left  |__\.
+};
+
+
+void initCustomGroundMesh()
 {
-  glGenVertexArrays(1, &VAO);
-  glGenBuffers(1, &VBO);
-  glGenBuffers(1, &EBO);
-  glTranslatef(0.0f, -20.0f, 0.0f);
+    // Create VBO and VAO
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO); // ABC
 
-  glBindVertexArray(VAO);
+    // Bind VAO
+    glBindVertexArray(VAO); // DEF
+ 
+    // Bind and set VBO data
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(squareVertices), squareVertices, GL_STATIC_DRAW);
 
-  glBindBuffer(GL_ARRAY_BUFFER, VBO);
-  glBufferData(GL_ARRAY_BUFFER, sizeof(groundVertices), groundVertices, GL_STATIC_DRAW);
+    // Vertex attribute setup
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(0);
 
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(groundIndices), groundIndices, GL_STATIC_DRAW);
-
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
-  glEnableVertexAttribArray(0);
-
-  glBindVertexArray(0);
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
+    // Unbind
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 
@@ -303,6 +301,7 @@ int main(int argc, char **argv)
   initOpenGL(vWidth, vHeight);
   glewInit();
   compileShaders();
+  initCustomGroundMesh();
 
   // Register callback functions
   glutKeyboardFunc(keyboard);
@@ -361,14 +360,8 @@ void display(void)
 
   drawDuck();
   drawBooth();
-  drawCustomGroundMesh();
+  drawGround();
 
-  glUseProgram(shaderProgram);
-    setShaderMatrices(shaderProgram, vWidth, vHeight, glm::vec3(0.0f, -20.0f, 0.0f));
-    glBindVertexArray(VAO);
-    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-    glBindVertexArray(0);
-  glUseProgram(0);
 
   glutSwapBuffers(); // Double buffering, swap buffers
 }
@@ -382,7 +375,11 @@ void reshape(int w, int h)
 
   glMatrixMode(GL_PROJECTION);
   glLoadIdentity();
-  gluPerspective(60.0, (GLdouble)w / h, 0.2, 140.0);
+  vWidth = w;
+  vHeight = h;
+  float aspect = static_cast<float>(w) / static_cast<float>(h);
+  gluPerspective(60.0, aspect, 0.2, 140.0);
+
 
   glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
@@ -390,6 +387,16 @@ void reshape(int w, int h)
   // Set up the camera at position (0, 6, 22) looking at the origin, up along
   // positive y axis
   gluLookAt(0.0, 6.0, 22.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+}
+
+void drawGround()
+{
+  glUseProgram(shaderProgram);
+    setShaderMatrices(shaderProgram, vWidth, vHeight, glm::vec3(0.0f, -20.0f, 0.0f));
+    glBindVertexArray(VAO);
+      glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+  glUseProgram(0);
 }
 
 void drawBoothBase()
