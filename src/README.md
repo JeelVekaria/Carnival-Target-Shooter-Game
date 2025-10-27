@@ -1,2 +1,11 @@
-Hi, all parts of the assignment should be functional using the Duck Target.
-I didn't use the QuadMesh to create the ground, I created a new ground in Duck3D.cpp.
+Everything is completed excluding bonus marks.
+
+Game includes:
+- duck target
+- booth
+- sine wave
+- target flip
+- VBO and VAO 
+- camera zoom & rotate
+
+All code included inside Duck3D.cpp
