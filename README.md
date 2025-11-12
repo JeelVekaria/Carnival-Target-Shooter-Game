@@ -73,6 +73,11 @@ make run       # build and run
 make clean     # cleans up build files / executable
 ```
 
+Alternative:
+```bash
+cmake build; make run
+```
+
 ## Customization
 
 * By default, the project builds an executable named `game`.

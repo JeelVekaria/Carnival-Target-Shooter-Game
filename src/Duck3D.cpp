@@ -114,6 +114,11 @@ void animateDuck();
 const char *vertexShaderSource = R"(
 #version 330 core
 layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec2 texCoord;
+layout(location = 2) in vec3 vertexColor;
+
+out vec2 TexCoord;
+out vec3 VertexColor;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -121,18 +126,34 @@ uniform mat4 projection;
 
 void main() {
     gl_Position = projection * view * model * vec4(aPos, 1.0);
+    TexCoord = texCoord;
+    VertexColor = vertexColor;
 }
 )";
 
 const char *fragmentShaderSource = R"(
 #version 330 core
 out vec4 FragColor;
+
+in vec2 TexCoord;
+in vec3 VertexColor;
+
+
+uniform sampler2D ourTexture2;
+
 void main() {
-    FragColor = vec4(0.2, 0.8, 0.2, 1.0); 
+    if(TexCoord.x>=0) {
+        FragColor = texture(ourTexture2, TexCoord);  
+    } else {
+        FragColor = vec4(VertexColor, 1.0);
+    }
+    // FragColor = texture(ourTexture2, TexCoord);  
+    
+    // FragColor = vec4(VertexColor, 1.0);  
 }
 )";
 
-GLuint shaderProgram, VAO, VBO, EBO;
+GLuint shaderProgram, VAO[2], VBO[2];
 
 void compileShaders()
 {
@@ -149,6 +170,35 @@ void compileShaders()
   glAttachShader(shaderProgram, fragmentShader);
   glLinkProgram(shaderProgram);
 }
+
+GLuint texture[3];
+void setTextures()
+{
+  texture[0] = SOIL_load_OGL_texture(
+      "src/image.png",
+      SOIL_LOAD_AUTO,
+      SOIL_CREATE_NEW_ID,
+      SOIL_FLAG_INVERT_Y // flip Y so UVs match OpenGL coords
+  );
+  texture[1] = SOIL_load_OGL_texture(
+      "C:\\Users\\jeelv\\Github\\Carnival-Target-Shooter-Game\\src\\image2.png",
+      SOIL_LOAD_AUTO,
+      SOIL_CREATE_NEW_ID,
+      SOIL_FLAG_INVERT_Y // flip Y so UVs match OpenGL coords
+  );
+  texture[2] = SOIL_load_OGL_texture(
+      "C:\\Users\\jeelv\\Github\\Carnival-Target-Shooter-Game\\src\\image3.png",
+      SOIL_LOAD_AUTO,
+      SOIL_CREATE_NEW_ID,
+      SOIL_FLAG_INVERT_Y // flip Y so UVs match OpenGL coords
+  );
+
+  if(texture[0] == 0) {
+      printf("SOIL loading error: '%s'\n", SOIL_last_result());
+  }
+
+  }
+
 void setShaderMatrices(GLuint shaderProgram, int width, int height, glm::vec3 position)
 {
   glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
@@ -175,33 +225,68 @@ void setShaderMatrices(GLuint shaderProgram, int width, int height, glm::vec3 po
 
 GLfloat squareVertices[] = {
     // First triangle
-    -15.0f, 0.0f, -15.0f,  // Bottom-left  __.
-     15.0f, 0.0f, -15.0f,  // Bottom-right \ |.
-     15.0f, 0.0f,  15.0f,  // Top-right     \|.
+    -15.0f, 0.0f, -15.0f, 0.0f, 1.0f,  // back-left  __.
+     15.0f, 0.0f, -15.0f, 1.0f, 1.0f,  // back-right \ |.
+     15.0f, 0.0f,  15.0f, 1.0f, 0.4,  // near-right     \|.
 
     // Second triangle
-     15.0f, 0.0f,  15.0f,  // Top-right    |\  .   
-    -15.0f, 0.0f,  15.0f,  // Top-left     | \ .
-    -15.0f, 0.0f, -15.0f   // Bottom-left  |__\.
+     15.0f, 0.0f,  15.0f, 1.0f, 0.4f,  // near-right    |\  .   
+    -15.0f, 0.0f,  15.0f, 0.0f, 0.4f,  // near-left     | \ .
+    -15.0f, 0.0f, -15.0f, 0.0f, 1.0f,   // back-left  |__\.
+};
+GLfloat squareVerticesColor[] = {
+    // First triangle
+    -15.0f, 0.0f, -15.0f, 1.0, 0.0, 0.0,  // back-left  __.
+     15.0f, 0.0f, -15.0f, 0.0, 1.0, 0.0,  // back-right \ |.
+     15.0f, 0.0f,  15.0f, 0.0, 0.0, 1.0,  // near-right     \|.
+
+     15.0f, 0.0f,  15.0f, 0.0, 0.0, 1.0,  // near-right    |\  .   
+    -15.0f, 0.0f,  15.0f, 0.0, 1.0, 0.0,  // near-left     | \ .
+    -15.0f, 0.0f, -15.0f, 1.0, 0.0, 0.0   // back-left  |__\.
 };
 
 
 void initCustomGroundMesh()
 {
     // Create VBO and VAO
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO); // ABC
+    glGenVertexArrays(1, &VAO[0]);
+    glGenBuffers(1, &VBO[0]);
 
-    // Bind VAO
-    glBindVertexArray(VAO); // DEF
- 
-    // Bind and set VBO data
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(squareVertices), squareVertices, GL_STATIC_DRAW);
+    glBindVertexArray(VAO[0]); // Bind VAO
+    glBindBuffer(GL_ARRAY_BUFFER, VBO[0]); // Bind VBO
+      // Upload vertex data
+      glBufferData(GL_ARRAY_BUFFER, sizeof(squareVertices), squareVertices, GL_STATIC_DRAW);
 
-    // Vertex attribute setup
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
-    glEnableVertexAttribArray(0);
+      // Vertex attribute setup (#, vecs needed, type, normalized?, stride, offset)
+      glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+      glEnableVertexAttribArray(0);
+      
+      glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
+      glVertexAttrib2f(1, -0.1f, 0.0f); // Set default tex coords, will be used to disable texturing if its unchanged
+
+      glEnableVertexAttribArray(1);
+
+    // Unbind
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+void initCustomGroundMeshColor()
+{
+    glGenVertexArrays(1, &VAO[1]);
+    glGenBuffers(1, &VBO[1]);
+
+    glBindVertexArray(VAO[1]); // Bind VAO
+    glBindBuffer(GL_ARRAY_BUFFER, VBO[1]); // Bind VBO
+      // Upload vertex data
+      glBufferData(GL_ARRAY_BUFFER, sizeof(squareVerticesColor), squareVerticesColor, GL_STATIC_DRAW);
+
+      // Vertex attribute setup (#, vecs needed, type, normalized?, stride, offset)
+      glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *)0);
+      glEnableVertexAttribArray(0);
+      
+      glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *)(3 * sizeof(float)));
+      glEnableVertexAttribArray(2);
 
     // Unbind
     glBindVertexArray(0);
@@ -301,7 +386,9 @@ int main(int argc, char **argv)
   initOpenGL(vWidth, vHeight);
   glewInit();
   compileShaders();
+  setTextures();
   initCustomGroundMesh();
+  initCustomGroundMeshColor();
 
   // Register callback functions
   glutKeyboardFunc(keyboard);
@@ -393,7 +480,9 @@ void drawGround()
 {
   glUseProgram(shaderProgram);
     setShaderMatrices(shaderProgram, vWidth, vHeight, glm::vec3(0.0f, -20.0f, 0.0f));
-    glBindVertexArray(VAO);
+    glBindTexture(GL_TEXTURE_2D, texture[2]);
+    glBindVertexArray(VAO[0]);
+
       glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
   glUseProgram(0);
