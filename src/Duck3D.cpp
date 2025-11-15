@@ -5,6 +5,8 @@
 #include "CubeMesh.h"
 #include "QuadMesh.h"
 #include "Vectors.h"
+#include "Booth.h"
+#include "DuckTarget.h"
 
 int vWidth = 650;  // Viewport width in pixels
 int vHeight = 500; // Viewport height in pixels
@@ -13,29 +15,7 @@ bool gameStarted = false;
 // Lighting/shading and material properties for robot - upcoming lecture - just
 // copy for now Robot RGBA material properties (NOTE: we will learn about this
 // later in the semester)
-GLfloat duckBody_mat_ambient[] = {0.8f, 0.8f, 0.0f, 0.2f};
-GLfloat duckBody_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
-GLfloat duckBody_mat_diffuse[] = {0.1f, 0.1f, 0.2f, 1.0f};
-GLfloat duckBody_mat_shininess[] = {80.0F};
 
-GLfloat duckBeak_mat_ambient[] = {1.0f, 0.3f, 0.0f, 0.2f};
-GLfloat duckBeak_mat_specular[] = {0.9f, 0.9f, 0.9f, 1.0f};
-GLfloat duckBeak_mat_diffuse[] = {0.1f, 0.1f, 0.2f, 1.0f};
-GLfloat duckBeak_mat_shininess[] = {80.0F};
-
-GLfloat booth_mat_ambient[] = {0.1f, 0.1f, 0.1f, 1.0f};
-GLfloat booth_mat_diffuse[] = {0.2f, 0.2f, 0.2f, 1.0f};
-GLfloat booth_mat_specular[] = {0.0f, 0.0f, 0.0f, 1.0f};
-GLfloat booth_mat_shininess[] = {0.0f};
-
-GLfloat boothRoof_mat_ambient[] = {0.02f, 0.01f, 0.01f, 1.0f};
-GLfloat boothRoof_mat_diffuse[] = {0.15f, 0.07f, 0.03f, 1.0f};
-GLfloat boothRoof_mat_specular[] = {0.02f, 0.01f, 0.01f, 1.0f};
-GLfloat boothRoof_mat_shininess[] = {0.0f};
-
-GLfloat waves_mat_diffuse[] = {0.6f, 0.85f, 1.0f, 1.0f};
-GLfloat waves_mat_specular[] = {0.1f, 0.2f, 0.3f, 1.0f};
-GLfloat waves_mat_shininess[] = {5.0f};
 
 // Light properties
 GLfloat light_position0[] = {-4.0F, 8.0F, 8.0F, 1.0F};
@@ -61,38 +41,15 @@ int currentButton;
 // Direction vector
 float dirX = 0.0f, dirY = 0.0f, dirZ = -1.0f;
 
-// Waves Dimensions
-int numWaves = 6;
-float wallLength = 10.0f;
-float wallHeight = 2.0f;
-float waveAmplitude = 1.0f;
-int segments = 100;
-float dx = wallLength / segments;
-float frequency = numWaves * 2.0f * 3.14 / wallLength;
+Booth *booth;
+Waves *waves = new Waves();
+DuckTarget *duck_1;
+DuckTarget *duck_2;
+DuckTarget *duck_3;
+DuckTarget *duck_4;
+DuckTarget *duck_5;
+DuckTarget *duck_6;
 
-// Duck dimensions
-float duckBodyScaleX = 1.0f, duckBodyScaleY = 0.833f * duckBodyScaleX, duckBodyScaleZ = 0.833f * duckBodyScaleX;
-float duckHeadScale = 0.5f * duckBodyScaleX;
-float duckBeakScaleX = 0.3f * duckHeadScale, duckBeakScaleY = 0.6f * duckHeadScale, duckBeakScaleZ = duckHeadScale;
-float duckTailScaleX = 0.5f * duckBodyScaleY, duckTailScaleY = 0.5f * duckBodyScaleY, duckTailScaleZ = 0.5f * duckBodyScaleX;
-float duckXPos = -6.3, duckStartingYPos = -15, duckYPos = duckStartingYPos + (wallHeight + waveAmplitude * sin(frequency * (duckXPos * 0.62)));
-float spin = 0.0f; // ducks rotation along the oval path
-float spinX = 0;   // ducks rotation getting knocked down horizontally
-bool duckHit = false;
-enum DuckPhase
-{
-  TOP_STRAIGHT,
-  RIGHT_ARC,
-  BOTTOM_STRAIGHT,
-  LEFT_ARC
-};
-DuckPhase duckPhase = TOP_STRAIGHT;
-
-// Booth Dimensions
-float boothWidth = 16.0f;
-float boothHeight = 6.0f;
-float boothDepth = 4.0f;
-bool hideBooth = false;
 
 // Prototypes for functions in this module
 void initOpenGL(int w, int h);
@@ -105,11 +62,8 @@ void keyboard(unsigned char key, int x, int y);
 // Camera Movement functions
 void updateCameraDirection();
 
+void animationHandler();
 void drawGround();
-void drawBooth();
-void drawWaves();
-
-void animateDuck();
 
 const char *vertexShaderSource = R"(
 #version 330 core
@@ -175,19 +129,19 @@ GLuint texture[3];
 void setTextures()
 {
   texture[0] = SOIL_load_OGL_texture(
-      "src/image.png",
+      "media/image.png",
       SOIL_LOAD_AUTO,
       SOIL_CREATE_NEW_ID,
       SOIL_FLAG_INVERT_Y // flip Y so UVs match OpenGL coords
   );
   texture[1] = SOIL_load_OGL_texture(
-      "C:\\Users\\jeelv\\Github\\Carnival-Target-Shooter-Game\\src\\image2.png",
+      "media/image2.png",
       SOIL_LOAD_AUTO,
       SOIL_CREATE_NEW_ID,
       SOIL_FLAG_INVERT_Y // flip Y so UVs match OpenGL coords
   );
   texture[2] = SOIL_load_OGL_texture(
-      "C:\\Users\\jeelv\\Github\\Carnival-Target-Shooter-Game\\src\\image3.png",
+      "media/image3.png",
       SOIL_LOAD_AUTO,
       SOIL_CREATE_NEW_ID,
       SOIL_FLAG_INVERT_Y // flip Y so UVs match OpenGL coords
@@ -293,85 +247,21 @@ void initCustomGroundMeshColor()
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-
-void drawDuckBody()
+void initObjects()
 {
-  glPushMatrix();
-  glMaterialfv(GL_FRONT, GL_AMBIENT, duckBody_mat_ambient);
-  glMaterialfv(GL_FRONT, GL_SPECULAR, duckBody_mat_specular);
-  glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBody_mat_diffuse);
-  glMaterialfv(GL_FRONT, GL_SHININESS, duckBody_mat_shininess);
-  glTranslatef(0.0f, 0.0f, 0.0f);
-  glScalef(duckBodyScaleX, duckBodyScaleY, duckBodyScaleZ);
-  gluSphere(gluNewQuadric(), 1.0f, 20, 20);
-  glPopMatrix();
-}
-
-void drawDuckTail()
-{
-  glPushMatrix();
-  glTranslatef(-0.6f * duckBodyScaleX, 0.2f * duckBodyScaleY, 0.0f); // relative to body
-  glRotatef(-90, 0.0f, 1.0f, 0.0f);
-  glRotatef(-60, 1.0f, 0.0f, 0.0f);
-  glScalef(duckTailScaleX, duckTailScaleY, duckTailScaleZ);
-  gluCylinder(gluNewQuadric(), 1.0f, 0.3f, 1.5, 20, 20);
-  glPopMatrix();
-}
-
-void drawDuckBeak()
-{
-  glPushMatrix();
-  glMaterialfv(GL_FRONT, GL_AMBIENT, duckBeak_mat_ambient);
-  glMaterialfv(GL_FRONT, GL_SPECULAR, duckBeak_mat_specular);
-  glMaterialfv(GL_FRONT, GL_DIFFUSE, duckBeak_mat_diffuse);
-  glMaterialfv(GL_FRONT, GL_SHININESS, duckBeak_mat_shininess);
-  glTranslatef(0.9f, 0.0f, 0.0f); // relative to head
-  glRotatef(90, 0.0f, 1.0f, 0.0f);
-  glScalef(duckBeakScaleX, duckBeakScaleY, duckBeakScaleZ);
-  gluCylinder(gluNewQuadric(), 1.0f, 0.0f, 1.0f, 20, 20);
-  glPopMatrix();
-}
-
-void drawDuckHead()
-{
-  glPushMatrix();
-  glTranslatef(0.8f * duckBodyScaleX, 1.0f * duckBodyScaleY, 0.0f); // relative to body
-  glScalef(duckHeadScale, duckHeadScale, duckHeadScale);
-  gluSphere(gluNewQuadric(), 1.0f, 20, 20);
-  drawDuckBeak(); // Beak nested inside head
-  glPopMatrix();
-}
-
-void drawDuck()
-{
-  glPushMatrix();
-  glTranslatef(duckXPos, duckYPos, 0);
-  glRotatef(spin, 0, 0, 1.0);
-  if (duckHit)
-  {
-    if (abs(spinX) < 90)
-    {
-      glRotatef(spinX, -1.0, 0, 0);
-      spinX += 2;
-    }
-    else
-    {
-      spinX = 90;
-      glRotatef(spinX, -1.0, 0, 0);
-    }
-  }
-  else if (!duckHit && duckPhase == BOTTOM_STRAIGHT)
-  {
-    if (abs(spinX) > 0)
-    {
-      glRotatef(spinX, -1.0, 0, 0);
-      spinX -= 2;
-    }
-  }
-  drawDuckBody();
-  drawDuckTail();
-  drawDuckHead();
-  glPopMatrix();
+  booth = new Booth();
+  duck_1 = new DuckTarget();
+  duck_1->positionDuck(0, duck_1->DuckPhase::TOP_STRAIGHT);
+  duck_2 = new DuckTarget();
+  duck_2->positionDuck(2, duck_2->DuckPhase::TOP_STRAIGHT);
+  duck_3 = new DuckTarget();
+  duck_3->positionDuck(4, duck_3->DuckPhase::TOP_STRAIGHT);
+  duck_4 = new DuckTarget();
+  duck_4->positionDuck(0, duck_4->DuckPhase::BOTTOM_STRAIGHT);
+  duck_5 = new DuckTarget();
+  duck_5->positionDuck(2, duck_5->DuckPhase::BOTTOM_STRAIGHT);
+  duck_6 = new DuckTarget();
+  duck_6->positionDuck(4, duck_6->DuckPhase::BOTTOM_STRAIGHT);
 }
 
 int main(int argc, char **argv)
@@ -384,6 +274,7 @@ int main(int argc, char **argv)
   glutCreateWindow("Carnival Target Shooter Game");
 
   initOpenGL(vWidth, vHeight);
+  initObjects();
   glewInit();
   compileShaders();
   setTextures();
@@ -445,10 +336,14 @@ void display(void)
             camX + dirX, camY + dirY, camZ + dirZ,
             0.0f, 1.0f, 0.0f);
 
-  drawDuck();
-  drawBooth();
+  duck_1->drawDuck();
+  duck_2->drawDuck();
+  duck_3->drawDuck();
+  duck_4->drawDuck();
+  duck_5->drawDuck();
+  duck_6->drawDuck();
+  booth->drawBooth();
   drawGround();
-
 
   glutSwapBuffers(); // Double buffering, swap buffers
 }
@@ -488,184 +383,18 @@ void drawGround()
   glUseProgram(0);
 }
 
-void drawBoothBase()
+
+void animationHandler(int)
 {
-  glMaterialfv(GL_FRONT, GL_AMBIENT, booth_mat_ambient);
-  glMaterialfv(GL_FRONT, GL_SPECULAR, booth_mat_specular);
-  glMaterialfv(GL_FRONT, GL_DIFFUSE, booth_mat_diffuse);
-  glMaterialfv(GL_FRONT, GL_SHININESS, booth_mat_shininess);
-  glTranslatef(0.0, -18, 0);
-  glScalef(boothWidth, boothHeight, boothDepth);
-  if (!hideBooth) {
-    glutSolidCube(1);
-  }
-}
-
-void drawBoothPillers()
-{
-  // Left piller
-  glPushMatrix();
-  glScalef(0.1, 2.5, 1);
-  glTranslatef(-6.0, 0.3, 0);
-  glutSolidCube(1);
-  glPopMatrix();
-  // Right piller
-  glPushMatrix();
-  glScalef(0.1, 2.5, 1);
-  glTranslatef(6.0, 0.3, 0);
-  glutSolidCube(1);
-  glPopMatrix();
-}
-
-void drawBoothRoof()
-{
-  glPushMatrix();
-  glMaterialfv(GL_FRONT, GL_AMBIENT, boothRoof_mat_ambient);
-  glMaterialfv(GL_FRONT, GL_SPECULAR, boothRoof_mat_specular);
-  glMaterialfv(GL_FRONT, GL_DIFFUSE, boothRoof_mat_diffuse);
-  glMaterialfv(GL_FRONT, GL_SHININESS, boothRoof_mat_shininess);
-  glScalef(1.4, 0.5, 1);
-  glTranslatef(0, 4.5, 0);
-  glutSolidCube(1);
-  glPopMatrix();
-}
-
-void drawBooth()
-{
-  glPushMatrix();
-  drawBoothBase();
-  drawBoothPillers();
-  drawBoothRoof();
-  drawWaves();
-  glPopMatrix();
-}
-
-void drawWaves()
-{
-  glTranslatef(-0.5, 0.5, 0);
-  glScalef(0.1, 0.1, 1);
-  glMaterialfv(GL_FRONT, GL_SPECULAR, waves_mat_specular);
-  glMaterialfv(GL_FRONT, GL_DIFFUSE, waves_mat_diffuse);
-  glMaterialfv(GL_FRONT, GL_SHININESS, waves_mat_shininess);
-  glBegin(GL_QUADS);
-  float thickness = 0.04f;
-  for (int i = 0; i < segments; ++i)
-  {
-    float x0 = i * dx;
-    float x1 = (i + 1) * dx;
-
-    float y0 = (wallHeight + waveAmplitude * sin(frequency * x0)) + 0.5;
-    float y1 = (wallHeight + waveAmplitude * sin(frequency * x1)) + 0.5;
-
-    // Front face quad
-    glVertex3f(x0, 0.0f, 0.0f);  // Bottom left
-    glVertex3f(x1, 0.0f, 0.0f);  // Bottom right
-    glVertex3f(x1, y1, 0.0f);    // Top right
-    glVertex3f(x0, y0, 0.0f);    // Top left
-
-    // Back face quad
-    glVertex3f(x0, 0.0f, -thickness);
-    glVertex3f(x1, 0.0f, -thickness);
-    glVertex3f(x1, y1, -thickness);
-    glVertex3f(x0, y0, -thickness);
-
-    // Side quads (connect front and back)
-    // Left side
-    glVertex3f(x0, 0.0f, 0.0f);
-    glVertex3f(x0, 0.0f, -thickness);
-    glVertex3f(x0, y0, -thickness);
-    glVertex3f(x0, y0, 0.0f);
-
-    // Right side
-    glVertex3f(x1, 0.0f, 0.0f);
-    glVertex3f(x1, 0.0f, -thickness);
-    glVertex3f(x1, y1, -thickness);
-    glVertex3f(x1, y1, 0.0f);
-  }
-  glEnd();
-}
-
-// Duck's arc rotation
-const float leftX = -7.5f;                         // leftmost point
-const float rightX = 7.5f;                         // start arc on right
-const float topY0 = duckStartingYPos + wallHeight; // raise top line
-const float botY0 = duckStartingYPos - 1.0f;       // lower bottom line
-const float R = 0.5f * (topY0 - botY0);            // radius
-
-const float cy = 0.5f * (topY0 + botY0);
-
-// Motion parameters
-const float linSpeed = 0.09f;
-const float freq = frequency;
-const float amp = waveAmplitude;
-
-inline float deg2rad(float d) { return d * 3.14 / 180.0f; }
-
-float arcThetaDeg = 90.0f;
-
-void animateDuck(int)
-{
-  const float angSpeedDeg = (linSpeed / R) * (180.0f / 3.14);
-
-  switch (duckPhase)
-  {
-  case TOP_STRAIGHT:
-  {
-    duckXPos += linSpeed;
-    duckYPos = topY0 + amp * sinf(freq * duckXPos * 0.66);
-    spin = 0.0f;
-    if (duckXPos >= rightX)
-    {
-      arcThetaDeg = 90.0f;
-      duckPhase = RIGHT_ARC;
-    }
-  }
-  break;
-
-  case RIGHT_ARC:
-  {
-    arcThetaDeg -= angSpeedDeg;
-    float th = deg2rad(arcThetaDeg);
-    duckXPos = rightX + R * cosf(th);
-    duckYPos = cy + R * sinf(th);
-    spin = arcThetaDeg - 90.0f;
-    if (arcThetaDeg <= -90.0f)
-    {
-      duckPhase = BOTTOM_STRAIGHT;
-      duckHit = false;
-    }
-  }
-  break;
-
-  case BOTTOM_STRAIGHT:
-  {
-    duckXPos -= linSpeed;
-    spin = 180.0f; // facing left
-    if (duckXPos <= leftX)
-    {                       // enter left arc
-      arcThetaDeg = -90.0f; // start at bottom of circle
-      duckPhase = LEFT_ARC;
-    }
-  }
-  break;
-
-  case LEFT_ARC:
-  {
-    arcThetaDeg -= angSpeedDeg;
-    float th = deg2rad(arcThetaDeg);
-    duckXPos = leftX + R * cosf(th); // left arc center
-    duckYPos = cy + R * sinf(th);
-    spin = arcThetaDeg - 90.0f;
-    if (arcThetaDeg <= -270.0f)
-    {
-      duckPhase = TOP_STRAIGHT;
-    }
-  }
-  break;
-  }
+  duck_1->animateDuck();
+  duck_2->animateDuck();
+  duck_3->animateDuck();
+  duck_4->animateDuck();
+  duck_5->animateDuck();
+  duck_6->animateDuck();
 
   glutPostRedisplay();
-  glutTimerFunc(30, animateDuck, 0);
+  glutTimerFunc(30, animationHandler, 0);
 }
 
 // Callback, handles input from the keyboard, non-arrow keys
@@ -681,18 +410,15 @@ void keyboard(unsigned char key, int x, int y)
   case 'r':
     if (!gameStarted)
     {
-      glutTimerFunc(0, animateDuck, -1);
+      glutTimerFunc(0, animationHandler, -1);
     }
     gameStarted = true;
     break;
   case 'h':
-    hideBooth = !hideBooth;
+    booth->toggleVisibility();
     break;
   case 'f':
-    if (duckPhase == TOP_STRAIGHT)
-    {
-      duckHit = true;
-    }
+    duck_1->hitDuck();
     break;
   case 27: // ESC
     exit(0);
