@@ -1,9 +1,7 @@
 /*******************************************************************
                    Carnival Target Shooter Game
 ********************************************************************/
-#include <Duck.h>
-#include "CubeMesh.h"
-#include "QuadMesh.h"
+#include <CarnivalGame.h>
 #include "Vectors.h"
 #include "Booth.h"
 #include "DuckTarget.h"
@@ -105,7 +103,6 @@ int main(int argc, char **argv)
   initOpenGL(vWidth, vHeight);
 
   initObjects();
-  // setTextures();
 
   // Register callback functions
   glutKeyboardFunc(keyboard);
