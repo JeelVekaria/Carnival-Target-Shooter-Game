@@ -21,6 +21,87 @@
 #include "Vectors.h"
 #include "QuadMesh.h"
 
+QuadMesh::QuadMesh(float x, float y, float z) {
+    GLfloat cubeVertices[] = {
+        // --- Front face ---
+        -x, -y,  z, 0.0f, 0.0f,  // bottom-left
+         x, -y,  z, 1.0f, 0.0f,  // bottom-right
+         x,  y,  z, 1.0f, 1.0f,  // top-right
+
+         x,  y,  z, 1.0f, 1.0f,  // top-right
+        -x,  y,  z, 0.0f, 1.0f,  // top-left
+        -x, -y,  z, 0.0f, 0.0f,  // bottom-left
+
+        // --- Back face ---
+        -x, -y, -z, 1.0f, 0.0f,  // bottom-right
+         x, -y, -z, 0.0f, 0.0f,  // bottom-left
+         x,  y, -z, 0.0f, 1.0f,  // top-left
+
+         x,  y, -z, 0.0f, 1.0f,  // top-left
+        -x,  y, -z, 1.0f, 1.0f,  // top-right
+        -x, -y, -z, 1.0f, 0.0f,  // bottom-right
+
+        // --- Left face ---
+        -x, -y, -z, 0.0f, 0.0f,
+        -x, -y,  z, 1.0f, 0.0f,
+        -x,  y,  z, 1.0f, 1.0f,
+
+        -x,  y,  z, 1.0f, 1.0f,
+        -x,  y, -z, 0.0f, 1.0f,
+        -x, -y, -z, 0.0f, 0.0f,
+
+        // --- Right face ---
+         x, -y, -z, 1.0f, 0.0f,
+         x, -y,  z, 0.0f, 0.0f,
+         x,  y,  z, 0.0f, 1.0f,
+
+         x,  y,  z, 0.0f, 1.0f,
+         x,  y, -z, 1.0f, 1.0f,
+         x, -y, -z, 1.0f, 0.0f,
+
+        // --- Top face ---
+        -x,  y, -z, 0.0f, 1.0f,
+         x,  y, -z, 1.0f, 1.0f,
+         x,  y,  z, 1.0f, 0.0f,
+
+         x,  y,  z, 1.0f, 0.0f,
+        -x,  y,  z, 0.0f, 0.0f,
+        -x,  y, -z, 0.0f, 1.0f,
+
+        // --- Bottom face ---
+        -x, -y, -z, 0.0f, 0.0f,
+         x, -y, -z, 1.0f, 0.0f,
+         x, -y,  z, 1.0f, 1.0f,
+
+         x, -y,  z, 1.0f, 1.0f,
+        -x, -y,  z, 0.0f, 1.0f,
+        -x, -y, -z, 0.0f, 0.0f,
+    };
+    
+    // copy local array into the member array
+    std::memcpy(this->squareVertices, cubeVertices, sizeof(cubeVertices));
+    // Create VBO and VAO
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
+
+    glBindVertexArray(VAO); // Bind VAO
+    glBindBuffer(GL_ARRAY_BUFFER, VBO); // Bind VBO
+      // Upload vertex data
+      glBufferData(GL_ARRAY_BUFFER, sizeof(squareVertices), squareVertices, GL_STATIC_DRAW);
+
+      // Vertex attribute setup (#, vecs needed, type, normalized?, stride, offset)
+      glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+      glEnableVertexAttribArray(0);
+      
+      glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
+      glVertexAttrib2f(1, -0.1f, 0.0f); // Set default tex coords, will be used to disable texturing if its unchanged
+    glEnableVertexAttribArray(1);
+
+
+    // Unbind
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
 QuadMesh::QuadMesh () {
     GLfloat cubeVertices[] = {
         // --- Front face  --- 

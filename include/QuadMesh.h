@@ -5,6 +5,7 @@ class QuadMesh {
     GLuint VBO;
 
 public:
+    QuadMesh(float x, float y, float z);
     QuadMesh();
 
     void drawQuadMesh();
