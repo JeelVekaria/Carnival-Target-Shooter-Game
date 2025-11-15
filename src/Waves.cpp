@@ -58,8 +58,8 @@ void Waves::drawWaves()
 {
     setMaterial(waves_mat_ambient, waves_mat_diffuse, waves_mat_specular, waves_mat_shininess);
     
-    glTranslatef(-0.5, 0.5, 0);
-    glScalef(0.1, 0.1, 1);
+    glTranslatef(-8,-15,0);
+    glScalef(1.6,0.6,2);
     glBegin(GL_QUADS);
     float thickness = 0.04f;
     for (int i = 0; i < segments; ++i) {

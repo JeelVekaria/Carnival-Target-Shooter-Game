@@ -3,7 +3,7 @@
 ********************************************************************/
 #include <CarnivalGame.h>
 #include "Vectors.h"
-#include "Booth.h"
+#include "Waves.h"
 #include "DuckTarget.h"
 #include "Ground.h"
 #include "Shaders.h"
@@ -31,10 +31,16 @@ Vector3 camDirection = Vector3(0.0f, 0.0f, -1.0);
 
 int currentButton;
 
-Booth *booth;
+bool hideBooth = false;
 Waves *waves;
 Ground *ground;
 QuadMesh *quad;
+
+QuadMesh *boothBase;
+QuadMesh *boothLeftPillar;
+QuadMesh *boothRightPillar;
+QuadMesh *boothRoof;
+
 DuckTarget *duck_1;
 DuckTarget *duck_2;
 DuckTarget *duck_3;
@@ -47,7 +53,6 @@ Textures texture;
 
 void initObjects() {
   waves = new Waves();
-  booth = new Booth();
   
   duck_1 = new DuckTarget();
   duck_1->positionDuck(0, duck_1->DuckPhase::TOP_STRAIGHT);
@@ -64,7 +69,10 @@ void initObjects() {
   
   ground = new Ground();
 
-  quad = new QuadMesh();;
+  boothBase = new QuadMesh(8,3,2);
+  boothLeftPillar = new QuadMesh(0.8, 7.5, 2);
+  boothRightPillar = new QuadMesh(0.8, 7.5, 2);
+  boothRoof = new QuadMesh(11.2, 1.5, 2);
 
   shaders.compileShaders();
   texture.initializeTextures();
@@ -86,18 +94,48 @@ void drawQuadMesh() {
   shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
 
     texture.useTexture(3);
-      quad->drawQuadMesh();
-  shaders.end();
+    quad->drawQuadMesh();
+    shaders.end();
+  }
+  
+  void drawDucks() {
+    duck_1->drawDuck();
+    duck_2->drawDuck();
+    duck_3->drawDuck();
+    duck_4->drawDuck();
+    duck_5->drawDuck();
+    duck_6->drawDuck();
+  }
+  
+  void drawBooth() {
+    glPushMatrix();
+      shaders.begin();
+      texture.useTexture(1);
+      shaders.position(0,-18,0);
+      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+      if (!hideBooth) boothBase->drawQuadMesh();
+      
+      texture.useTexture(2);
+      shaders.position(-9.5,-13.5,0);
+      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+      boothLeftPillar->drawQuadMesh();
+      
+      texture.useTexture(2);
+      shaders.position(9.5,-13.5,0);
+      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+      boothRightPillar->drawQuadMesh();
+      
+      texture.useTexture(2);
+      shaders.position(0,-4.5,0);
+      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+      boothRoof->drawQuadMesh();
+    shaders.end();
+    
+    waves->drawWaves();
+    glPopMatrix();
+
 }
 
-void drawDucks() {
-  duck_1->drawDuck();
-  duck_2->drawDuck();
-  duck_3->drawDuck();
-  duck_4->drawDuck();
-  duck_5->drawDuck();
-  duck_6->drawDuck();
-}
 
 // Callback, called whenever GLUT determines that the window should be
 // redisplayed or glutPostRedisplay() has been called.
@@ -110,8 +148,7 @@ void display(void) {
             0.0f, 1.0f, 0.0f);
 
   drawDucks();
-  booth->drawBooth();
-  drawQuadMesh();
+  drawBooth();
   drawGround();
 
   glutSwapBuffers(); // Double buffering, swap buffers
@@ -156,7 +193,7 @@ void keyboard(unsigned char key, int x, int y) {
     gameStarted = true;
     break;
   case 'h':
-    booth->toggleVisibility();
+    hideBooth = !hideBooth;
     break;
   case 'a':
     camera.x-=10;
