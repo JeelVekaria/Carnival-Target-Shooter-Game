@@ -11,10 +11,12 @@
 
 void Textures::initializeTextures() {
 
-    std::array<std::string, 3> textureFiles = {
+    std::array<std::string, 5> textureFiles = {
         "media/image.png",
         "media/image2.png",
-        "media/image3.png"
+        "media/image3.png",
+        "media/ermAkshually.png",
+        "media/despair.png"
     };
 
     for(int i = 0; i < textureFiles.size(); i++) {
@@ -32,5 +34,7 @@ void Textures::initializeTextures() {
 }
 
 void Textures::useTexture(int index) {
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); // T repeats to top
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT); // S repeats to side
     glBindTexture(GL_TEXTURE_2D, texture[index]);
 }

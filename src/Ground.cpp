@@ -26,37 +26,17 @@ Ground::Ground () {
         // First triangle
         -15.0f, 0.0f, -15.0f, 0.0f, 1.0f,  // back-left  __.
         15.0f, 0.0f,  -15.0f, 1.0f, 1.0f,  // back-right \ |.
-        15.0f, 0.0f,   15.0f, 1.0f, 0.4,  // near-right     \|.
+        15.0f, 0.0f,   15.0f, 1.0f, 0.0,  // near-right     \|.
 
         // Second triangle
-        15.0f, 0.0f,   15.0f, 1.0f, 0.4f,  // near-right    |\  .   
-        -15.0f, 0.0f,  15.0f, 0.0f, 0.4f,  // near-left     | \ .
+        15.0f, 0.0f,   15.0f, 1.0f, 0.0f,  // near-right    |\  .   
+        -15.0f, 0.0f,  15.0f, 0.0f, 0.0f,  // near-left     | \ .
         -15.0f, 0.0f, -15.0f, 0.0f, 1.0f,   // back-left  |__\.
     };
-
     // copy local array into the member array
     std::memcpy(this->squareVertices, squareVertices2, sizeof(squareVertices2));
-}
 
-Ground::Ground (float size) {
-    GLfloat squareVertices2[] = {
-        // First triangle
-        -size, 0.0f, -size, 0.0f, 1.0f,  // back-left  __.
-        size, 0.0f,  -size, 1.0f, 1.0f,  // back-right \ |.
-        size, 0.0f,   size, 1.0f, 0.4,  // near-right     \|.
-
-        // Second triangle
-        size, 0.0f,   size, 1.0f, 0.4f,  // near-right    |\  .   
-        -size, 0.0f,  size, 0.0f, 0.4f,  // near-left     | \ .
-        -size, 0.0f, -size, 0.0f, 1.0f,   // back-left  |__\.
-    };
-
-    // copy local array into the member array
-    std::memcpy(this->squareVertices, squareVertices2, sizeof(squareVertices2));
-}
-
-void Ground::initializeGround() {
-    // Create VBO and VAO
+        // Create VBO and VAO
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
 
@@ -78,6 +58,7 @@ void Ground::initializeGround() {
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
+
 
 void Ground::drawGround() {
     glBindVertexArray(VAO);

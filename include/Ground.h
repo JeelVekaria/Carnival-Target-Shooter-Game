@@ -7,8 +7,6 @@ class Ground {
 
 public:
     Ground();
-    Ground(float size);
 
-    void initializeGround();
     void drawGround();
 };

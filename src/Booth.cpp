@@ -20,7 +20,6 @@
 #include "Vectors.h"
 #include "Booth.h"
 
-
 void Booth::drawBoothBase()
 {
     setMaterial(booth_mat_ambient, booth_mat_diffuse, booth_mat_specular, booth_mat_shininess);
@@ -82,26 +81,8 @@ Booth::Booth()
     boothRoof_mat_diffuse =  Vector3{0.15f, 0.07f, 0.03f};
     boothRoof_mat_specular = Vector3{0.02f, 0.01f, 0.01f};
     boothRoof_mat_shininess = 1.0f;
-    
+
     waves = new Waves();
-}
-
-Booth::Booth(int boothwidth,int boothheight,int boothdepth)
-{
-    boothWidth = this->boothWidth;
-    boothHeight = this->boothHeight;
-    boothDepth = this->boothDepth;
-    hideBooth = false;
-
-    booth_mat_ambient = Vector3{0.1f, 0.1f, 0.1f}; 
-    booth_mat_diffuse = Vector3{0.2f, 0.2f, 0.2f}; 
-    booth_mat_specular = Vector3{0.0f, 0.0f, 0.0f}; 
-    booth_mat_shininess = 1.0f;
-    
-    boothRoof_mat_ambient =  Vector3{0.02f, 0.01f, 0.01f};
-    boothRoof_mat_diffuse =  Vector3{0.15f, 0.07f, 0.03f};
-    boothRoof_mat_specular = Vector3{0.02f, 0.01f, 0.01f};
-    boothRoof_mat_shininess = 1.0f;
 }
 
 void Booth::drawBooth()

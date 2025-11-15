@@ -21,6 +21,10 @@
 #include "Shaders.h"
 
 void Shaders::compileShaders() {
+    modelPosition = glm::vec3(0.0f, 0.0f, 0.0f);
+    modelRotate = glm::vec3(1.0f, 1.0f, 1.0f);
+    modelScale = glm::vec3(1.0f, 1.0f, 1.0f);
+    rotateAngle = 0.0f;
     const char* vertexShaderSource = R"(
         #version 330 core
         layout(location = 0) in vec3 aPos;
@@ -74,20 +78,24 @@ void Shaders::compileShaders() {
     glLinkProgram(shaderProgram);
 }
 
-void Shaders::setShaderMatrices(int width, int height, glm::vec3 position, 
-                                float camX, float camY, float camZ, float dirX, float dirY, float dirZ) {
-    glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
+void Shaders::setShaderMatrices(int width, int height, Vector3 camera, Vector3 camDirection) {
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, modelPosition);
+    model = glm::rotate(model, rotateAngle, modelRotate);
+    model = glm::scale(model, modelScale);
 
     glm::mat4 view = glm::lookAt(
-    glm::vec3(camX, camY, camZ),
-    glm::vec3(camX + dirX, camY + dirY, camZ + dirZ),
-    glm::vec3(0.0f, 1.0f, 0.0f));
+        glm::vec3(camera.x, camera.y, camera.z),
+        glm::vec3(camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
 
     glm::mat4 projection = glm::perspective(
         glm::radians(60.0f),
         (float)width / height,
         0.2f,
-        140.0f);
+        140.0f
+    );
 
     GLint modelLoc = glGetUniformLocation(shaderProgram, "model");
     GLint viewLoc = glGetUniformLocation(shaderProgram, "view");
@@ -98,10 +106,32 @@ void Shaders::setShaderMatrices(int width, int height, glm::vec3 position,
     glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
 }
 
+
+void Shaders::position(float x, float y, float z) {
+    modelPosition = glm::vec3(x,y,z);
+}
+
+void Shaders::rotate(float angle, float x, float y, float z) {
+    rotateAngle = angle;
+    modelRotate = glm::vec3(x, y, z);
+}
+
+void Shaders::scale(float x, float y, float z) {
+    modelScale = glm::vec3(x,y,z);
+}
+
 void Shaders::begin() {
     glUseProgram(shaderProgram);
 }
 
+void Shaders::resetTransformations() {
+    modelPosition = glm::vec3(0.0f, 0.0f, 0.0f);
+    modelRotate = glm::vec3(1.0f, 1.0f, 1.0f);
+    modelScale = glm::vec3(1.0f, 1.0f, 1.0f);
+    rotateAngle = 0.0f;
+}
+
 void Shaders::end() {
     glUseProgram(0);
+    resetTransformations();
 }

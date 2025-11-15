@@ -1,6 +1,6 @@
 class Textures {
 private:
-    GLuint texture[3];
+    GLuint texture[10];
 
 public:
     void initializeTextures();

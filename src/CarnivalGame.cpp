@@ -8,6 +8,7 @@
 #include "Ground.h"
 #include "Shaders.h"
 #include "Textures.h"
+#include "QuadMesh.h"
 
 int vWidth = 650;  // Viewport width in pixels
 int vHeight = 500; // Viewport height in pixels
@@ -21,17 +22,19 @@ GLfloat light_specular[] = {1.0, 1.0, 1.0, 1.0};
 GLfloat light_ambient[] = {0.9F, 0.9F, 0.9F, 1.0F};
 
 // Camera
-float camX = 0.0f, camY = -12.0f, camZ = 16.0f, camZoom = 16.0f; // Initial zoom (distance from booth)
+Vector3 camera = Vector3(0.0f, 2.0f, 26.0f);
+float camZoom = 16.0f; // Initial zoom (distance from booth)
 const float camZoomMin = 6.0f, camZoomMax = 40.0f, camMoveLimitX = 12.0f, camMoveLimitY = -2.0f, camMoveLimitYMin = -30.0f;
 float yaw = -90.0f, pitch = 0.0f, lastX = 400, lastY = 300, speed = 2.0f, sensitivity = 1.0f;
 // Direction vector
-float dirX = 0.0f, dirY = 0.0f, dirZ = -1.0f;
+Vector3 camDirection = Vector3(0.0f, 0.0f, -1.0);
 
 int currentButton;
 
 Booth *booth;
 Waves *waves;
 Ground *ground;
+QuadMesh *quad;
 DuckTarget *duck_1;
 DuckTarget *duck_2;
 DuckTarget *duck_3;
@@ -60,7 +63,8 @@ void initObjects() {
   duck_6->positionDuck(4, duck_6->DuckPhase::BOTTOM_STRAIGHT);
   
   ground = new Ground();
-  ground->initializeGround();
+
+  quad = new QuadMesh();;
 
   shaders.compileShaders();
   texture.initializeTextures();
@@ -68,10 +72,31 @@ void initObjects() {
 
 void drawGround() {
   shaders.begin();
-  shaders.setShaderMatrices(vWidth, vHeight, glm::vec3(0.0f, -20.0f, 0.0f), camX, camY, camZ, dirX, dirY, dirZ);
-    texture.useTexture(2);
+  shaders.position(0.0f, -20.0f, 0.0f);
+  shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    texture.useTexture(3);
     ground->drawGround();
   shaders.end();
+}
+
+void drawQuadMesh() {
+  shaders.begin();
+  shaders.position(0.0f, 1.0f, 0.0f);
+  shaders.scale(1.0f, 5.0f, 1.0f);
+  shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+
+    texture.useTexture(3);
+      quad->drawQuadMesh();
+  shaders.end();
+}
+
+void drawDucks() {
+  duck_1->drawDuck();
+  duck_2->drawDuck();
+  duck_3->drawDuck();
+  duck_4->drawDuck();
+  duck_5->drawDuck();
+  duck_6->drawDuck();
 }
 
 // Callback, called whenever GLUT determines that the window should be
@@ -80,17 +105,13 @@ void display(void) {
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
   glLoadIdentity();
-  gluLookAt(camX, camY, camZ,
-            camX + dirX, camY + dirY, camZ + dirZ,
+  gluLookAt(camera.x, camera.y, camera.z,
+            camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z,
             0.0f, 1.0f, 0.0f);
 
-  duck_1->drawDuck();
-  duck_2->drawDuck();
-  duck_3->drawDuck();
-  duck_4->drawDuck();
-  duck_5->drawDuck();
-  duck_6->drawDuck();
+  drawDucks();
   booth->drawBooth();
+  drawQuadMesh();
   drawGround();
 
   glutSwapBuffers(); // Double buffering, swap buffers
@@ -137,6 +158,18 @@ void keyboard(unsigned char key, int x, int y) {
   case 'h':
     booth->toggleVisibility();
     break;
+  case 'a':
+    camera.x-=10;
+    break;
+  case 'w':
+    camera.y+=4;
+    break;
+  case 's':
+    camera.y-=4;
+    break;
+  case 'd':
+    camera.x+=10;
+    break;
   case 'f':
     duck_1->hitDuck();
     break;
@@ -163,9 +196,9 @@ void updateCameraDirection() {
   float radYaw = yaw * 3.14 / 180.0f;
   float radPitch = pitch * 3.14 / 180.0f;
 
-  dirX = cos(radYaw) * cos(radPitch);
-  dirY = sin(radPitch);
-  dirZ = sin(radYaw) * cos(radPitch);
+  camDirection.x = cos(radYaw) * cos(radPitch);
+  camDirection.y = sin(radPitch);
+  camDirection.z = sin(radYaw) * cos(radPitch);
 }
 
 // Mouse motion callback - use only if you want to
@@ -175,11 +208,11 @@ void mouseMotionHandler(int xMouse, int yMouse) {
     float dy = yMouse - lastY;
     lastY = yMouse;
     camZoom -= dy * 0.2f; // Sensitivity
-    if (camZoom < camZoomMin)
-      camZoom = camZoomMin;
-    if (camZoom > camZoomMax)
-      camZoom = camZoomMax;
-    camZ = camZoom;
+    // if (camZoom < camZoomMin)
+    //   camZoom = camZoomMin;
+    // if (camZoom > camZoomMax)
+    //   camZoom = camZoomMax;
+    camera.z = camZoom;
   }
   else if (currentButton == GLUT_LEFT_BUTTON) {
     // Rotate camera around booth
@@ -189,14 +222,14 @@ void mouseMotionHandler(int xMouse, int yMouse) {
     lastY = yMouse;
     yaw += dx * 0.3f; // Sensitivity
     pitch -= dy * 0.3f;
-    if (pitch > 40.0f)
-      pitch = 40.0f;
-    if (pitch < -40.0f)
-      pitch = -40.0f;
-    if (yaw < -125.0f)
-      yaw = -125.0f;
-    if (yaw > -55.0f)
-      yaw = -55.0f;
+    // if (pitch > 40.0f)
+    //   pitch = 40.0f;
+    // if (pitch < -40.0f)
+    //   pitch = -40.0f;
+    // if (yaw < -125.0f)
+    //   yaw = -125.0f;
+    // if (yaw > -55.0f)
+    //   yaw = -55.0f;
     updateCameraDirection();
   }
   glutPostRedisplay();
