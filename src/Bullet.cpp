@@ -28,9 +28,10 @@ float Bullet::deg2Rad(float degrees) {
 }
 
 Bullet::Bullet(){
-    bool bulletShot = false;
-    float bulletMovement = 0.0;
-    Vector2 bulletAngle = Vector2(0.1, 0.1);
+    bulletShot = false;
+    bulletMovement = 0.0;
+    bulletAngle = Vector2(0.1, 0.1);
+    bulletMaxDistance = 12;
 
     bullet_mat_ambient = Vector3(0.9f, 0.1f, 0.1f);
     bullet_mat_diffuse = Vector3(0.7f, 0.0f, 0.0f);
@@ -38,30 +39,44 @@ Bullet::Bullet(){
     bullet_mat_shininess = 0.0f;
 }
 
+glm::vec3 Bullet::getCoords() {
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f, -15.0f, 7.0f));
+        model = glm::rotate(model, glm::radians(bulletAngle.x), glm::vec3(0,1,0));
+        model = glm::rotate(model, glm::radians(bulletAngle.y), glm::vec3(1,0,0));
+        model = glm::translate(model, glm::vec3(0,0,-bulletMovement));
+        // Extract translation (x,y,z) from the 4th column
+        glm::vec3 bulletPos(model[3]);
+        return bulletPos;
+}
+
 void Bullet::drawBullet() {
-    setMaterial(bullet_mat_ambient, bullet_mat_diffuse, bullet_mat_specular, bullet_mat_shininess);
+    if(bulletShot){
 
-    glPushMatrix();
-        // translatef is the camera position (0, -12, 20) + shift (0, -3, -13) 
+        setMaterial(bullet_mat_ambient, bullet_mat_diffuse, bullet_mat_specular, bullet_mat_shininess);
+        
+        glPushMatrix();
+        // translatef is the camera position (0, -12, 20) + shift (0, -3, -13)  
         glTranslatef(0.0f, -15.0f, 7.0f);
-
         glRotatef(bulletAngle.x, 0.0, 1.0, 0.0);
         glRotatef(bulletAngle.y, 1.0, 0.0, 0.0);
-        glTranslatef(0, 0,-bulletMovement);
+        glTranslatef(0, 0, -bulletMovement);
         gluSphere(gluNewQuadric(), 0.3f, 20, 20);
-    glPopMatrix();
-
-    if(bulletShot) {
-        bulletMovement += 0.4;
-        if (bulletMovement > 12) {
-            resetBullet();
+        glPopMatrix();
+        
+        if(bulletShot) {
+            bulletMovement += 0.4;
+            if (bulletMovement > bulletMaxDistance) {
+                resetBullet();
+            }
         }
     }
 }
 
 
+
 void Bullet::shootBullet(float xAng, float yAng) {
-    if (!bulletShot && bulletMovement<12) {
+    if (!bulletShot && bulletMovement<bulletMaxDistance) {
         bulletAngle.x = rad2Deg(-xAng);
         bulletAngle.y = rad2Deg(-yAng);  
         bulletShot = true;

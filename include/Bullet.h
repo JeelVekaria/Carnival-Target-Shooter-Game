@@ -4,6 +4,8 @@ private:
     float rad2Deg(float val);
     float deg2Rad(float val);
     float bulletMovement;
+    float bulletMaxDistance;
+
     Vector2 bulletAngle;
 
     Vector3 bullet_mat_ambient;
@@ -14,6 +16,7 @@ private:
 
 public:
     Bullet();
+    glm::vec3 getCoords();
     void drawBullet();
     void shootBullet(float xAng, float yAng);
     void resetBullet();

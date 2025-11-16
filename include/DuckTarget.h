@@ -10,7 +10,11 @@ public:
     };
     
     DuckTarget();
-    
+
+    glm::vec3 getCoords();
+
+    bool insideDuck(glm::vec3 bullet);
+
     void drawDuck();
     void animateDuck();
     void hitDuck();
@@ -18,7 +22,7 @@ public:
 
 private:
     float duckBodyScaleX, duckBodyScaleY , duckBodyScaleZ;
-    float duckHeadScale;
+    float duckHeadScale, duckHeadScaleZ;
     float duckBeakScaleX, duckBeakScaleY, duckBeakScaleZ;
     float duckTailScaleX, duckTailScaleY, duckTailScaleZ;
 
@@ -44,6 +48,7 @@ private:
     float amp;
 
     inline float deg2rad(float d) { return d * 3.14 / 180.0f; }
+    std::array<glm::vec3, 4> getHitboxCoords();
 
 float arcThetaDeg = 90.0f;
 

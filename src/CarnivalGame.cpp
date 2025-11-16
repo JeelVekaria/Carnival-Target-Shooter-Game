@@ -9,6 +9,7 @@
 #include "Shaders.h"
 #include "Textures.h"
 #include "QuadMesh.h"
+#include <array>
 #include "Gun.h"
 #include "Bullet.h"
 
@@ -39,6 +40,7 @@ Vector2 gunRotation = Vector2(0.01, 0.01);
 // Mouse/Keyboard variables
 int currentButton;
 Vector2 mousePos;
+float xAng, yAng;
 
 bool hideBooth = false;
 Waves *waves;
@@ -53,6 +55,7 @@ QuadMesh *boothRoof;
 QuadMesh *gunHandle;
 QuadMesh *gunBarrel;
 
+std::array<DuckTarget*, 6> ducks;
 DuckTarget *duck_1;
 DuckTarget *duck_2;
 DuckTarget *duck_3;
@@ -92,6 +95,14 @@ void initObjects() {
   duck_5->positionDuck(2, duck_5->DuckPhase::BOTTOM_STRAIGHT);
   duck_6 = new DuckTarget();
   duck_6->positionDuck(4, duck_6->DuckPhase::BOTTOM_STRAIGHT);
+
+  ducks[0] = duck_1;
+  ducks[1] = duck_2;
+  ducks[2] = duck_3;
+  ducks[3] = duck_4;
+  ducks[4] = duck_5;
+  ducks[5] = duck_6;
+
   
   ground = new Ground();
 
@@ -101,7 +112,7 @@ void initObjects() {
   boothLeftPillar = new QuadMesh(0.8, 7.5, 2);
   boothRightPillar = new QuadMesh(0.8, 7.5, 2);
   boothRoof = new QuadMesh(11.2, 1.5, 2);
-  
+
   gunHandle = new QuadMesh(0.5,0.5,2);
   gunBarrel = new QuadMesh(0.3,0.8,0.2);
 }
@@ -116,12 +127,9 @@ void drawGround() {
 }
   
 void drawDucks() {
-  duck_1->drawDuck();
-  duck_2->drawDuck();
-  duck_3->drawDuck();
-  duck_4->drawDuck();
-  duck_5->drawDuck();
-  duck_6->drawDuck();
+  for(DuckTarget *duck : ducks) {
+    duck->drawDuck();
+  }
 }
 
 void drawBooth() {
@@ -153,7 +161,6 @@ void drawBooth() {
 
 }
 
-float xAng, yAng;
 
 void drawGun() {
   glPushMatrix();
@@ -180,6 +187,14 @@ void drawGun() {
   glPopMatrix();
 }
 
+void checkCollision(){
+  glm::vec3 bulletCoords = bullet->getCoords();
+
+  for(DuckTarget *duck : ducks) {
+    if (duck->insideDuck(bulletCoords)) duck->hitDuck();
+  }
+}
+
 // Callback, called whenever GLUT determines that the window should be
 // redisplayed or glutPostRedisplay() has been called.
 void display(void) {
@@ -195,6 +210,7 @@ void display(void) {
   drawGround();
   drawGun();
   bullet->drawBullet();
+  checkCollision();
 
   glutSwapBuffers(); // Double buffering, swap buffers
 }
@@ -234,7 +250,7 @@ void keyboard(unsigned char key, int x, int y) {
   if (!mimicGameCameraPlacement) {
     switch (key) {
       case 'a':
-        camera.x-=10;
+        camera.x-=2;
         break;
       case 'w':
         camera.y+=4;
@@ -243,7 +259,7 @@ void keyboard(unsigned char key, int x, int y) {
         camera.y-=4;
         break;
       case 'd':
-        camera.x+=10;
+        camera.x+=2;
         break;
     }
   }
@@ -268,9 +284,6 @@ void keyboard(unsigned char key, int x, int y) {
       exit(0);
     case 32: // Space
       bullet->shootBullet(xAng, yAng);
-      break;
-    case 'f':
-      duck_1->hitDuck();
       break;
   }
   glutPostRedisplay(); // Trigger a window redisplay
