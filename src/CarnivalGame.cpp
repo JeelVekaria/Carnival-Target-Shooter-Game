@@ -9,10 +9,15 @@
 #include "Shaders.h"
 #include "Textures.h"
 #include "QuadMesh.h"
+#include "Gun.h"
+#include "Bullet.h"
 
-int vWidth = 650;  // Viewport width in pixels
-int vHeight = 500; // Viewport height in pixels
+float vWidth = 650;  // Viewport width in pixels
+float vHeight = 500; // Viewport height in pixels
+
 bool gameStarted = false;
+bool mimicGameCameraPlacement = false;
+// bool bulletShot = false;
 
 // Light properties
 GLfloat light_position0[] = {-4.0F, 8.0F, 8.0F, 1.0F};
@@ -28,18 +33,25 @@ const float camZoomMin = 6.0f, camZoomMax = 40.0f, camMoveLimitX = 12.0f, camMov
 float yaw = -90.0f, pitch = 0.0f, lastX = 400, lastY = 300, speed = 2.0f, sensitivity = 1.0f;
 // Direction vector
 Vector3 camDirection = Vector3(0.0f, 0.0f, -1.0);
+Vector3 gunAxis = Vector3(0.0, 1.0, 0.0);
+Vector2 gunRotation = Vector2(0.01, 0.01);
 
+// Mouse/Keyboard variables
 int currentButton;
+Vector2 mousePos;
 
 bool hideBooth = false;
 Waves *waves;
 Ground *ground;
-QuadMesh *quad;
+Bullet *bullet;
 
 QuadMesh *boothBase;
 QuadMesh *boothLeftPillar;
 QuadMesh *boothRightPillar;
 QuadMesh *boothRoof;
+
+QuadMesh *gunHandle;
+QuadMesh *gunBarrel;
 
 DuckTarget *duck_1;
 DuckTarget *duck_2;
@@ -51,7 +63,21 @@ DuckTarget *duck_6;
 Shaders shaders;
 Textures texture;
 
+float getThetaFromCamera(float adjacent, float opposite) {
+    return std::atan2(opposite, adjacent);
+}
+
+float rad2Deg(float rad) {
+  return rad * 180.0f / static_cast<float>(3.141592);
+}
+float deg2Rad(float degrees) {
+    return degrees * static_cast<float>(3.141592) / 180.0f;
+}
+
 void initObjects() {
+  shaders.compileShaders();
+  texture.initializeTextures();
+
   waves = new Waves();
   
   duck_1 = new DuckTarget();
@@ -69,13 +95,15 @@ void initObjects() {
   
   ground = new Ground();
 
+  bullet = new Bullet();
+  
   boothBase = new QuadMesh(8,3,2);
   boothLeftPillar = new QuadMesh(0.8, 7.5, 2);
   boothRightPillar = new QuadMesh(0.8, 7.5, 2);
   boothRoof = new QuadMesh(11.2, 1.5, 2);
-
-  shaders.compileShaders();
-  texture.initializeTextures();
+  
+  gunHandle = new QuadMesh(0.5,0.5,2);
+  gunBarrel = new QuadMesh(0.3,0.8,0.2);
 }
 
 void drawGround() {
@@ -86,56 +114,71 @@ void drawGround() {
     ground->drawGround();
   shaders.end();
 }
-
-void drawQuadMesh() {
-  shaders.begin();
-  shaders.position(0.0f, 1.0f, 0.0f);
-  shaders.scale(1.0f, 5.0f, 1.0f);
-  shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-
-    texture.useTexture(3);
-    quad->drawQuadMesh();
-    shaders.end();
-  }
   
-  void drawDucks() {
-    duck_1->drawDuck();
-    duck_2->drawDuck();
-    duck_3->drawDuck();
-    duck_4->drawDuck();
-    duck_5->drawDuck();
-    duck_6->drawDuck();
-  }
-  
-  void drawBooth() {
-    glPushMatrix();
-      shaders.begin();
-      texture.useTexture(1);
-      shaders.position(0,-18,0);
-      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-      if (!hideBooth) boothBase->drawQuadMesh();
-      
-      texture.useTexture(2);
-      shaders.position(-9.5,-13.5,0);
-      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-      boothLeftPillar->drawQuadMesh();
-      
-      texture.useTexture(2);
-      shaders.position(9.5,-13.5,0);
-      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-      boothRightPillar->drawQuadMesh();
-      
-      texture.useTexture(2);
-      shaders.position(0,-4.5,0);
-      shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-      boothRoof->drawQuadMesh();
-    shaders.end();
+void drawDucks() {
+  duck_1->drawDuck();
+  duck_2->drawDuck();
+  duck_3->drawDuck();
+  duck_4->drawDuck();
+  duck_5->drawDuck();
+  duck_6->drawDuck();
+}
+
+void drawBooth() {
+  glPushMatrix();
+    shaders.begin();
+    texture.useTexture(1);
+    shaders.position(0,-18,0);
+    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    if (!hideBooth) boothBase->drawQuadMesh();
     
-    waves->drawWaves();
-    glPopMatrix();
+    texture.useTexture(2);
+    shaders.position(-9.5,-13.5,0);
+    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    boothLeftPillar->drawQuadMesh();
+    
+    texture.useTexture(2);
+    shaders.position(9.5,-13.5,0);
+    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    boothRightPillar->drawQuadMesh();
+    
+    texture.useTexture(2);
+    shaders.position(0,-4.5,0);
+    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    boothRoof->drawQuadMesh();
+  shaders.end();
+  
+  waves->drawWaves();
+  glPopMatrix();
 
 }
 
+float xAng, yAng;
+
+void drawGun() {
+  glPushMatrix();
+  shaders.begin();
+    texture.useTexture(1);
+
+    shaders.position(camera.x,camera.y-3,camera.z-10);
+    shaders.rotate2(-xAng, 0.0, 1.0, 0.0,
+                    -yAng, 1.0, 0.0, 0.0);
+
+    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    gunHandle->drawQuadMesh();
+    
+    // // TODO: Uncomment and complete gun model
+    // texture.useTexture(4);
+    // shaders.position(camera.x,camera.y-3.5,camera.z-9);
+    // shaders.rotate(gunRotation.x, gunAxis.x, 1, 1);
+    // shaders.rotate(gunRotation.y, 1.0, gunAxis.y, 1);
+    // shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    // gunBarrel->drawQuadMesh();
+    
+  shaders.end();
+  
+  glPopMatrix();
+}
 
 // Callback, called whenever GLUT determines that the window should be
 // redisplayed or glutPostRedisplay() has been called.
@@ -150,6 +193,8 @@ void display(void) {
   drawDucks();
   drawBooth();
   drawGround();
+  drawGun();
+  bullet->drawBullet();
 
   glutSwapBuffers(); // Double buffering, swap buffers
 }
@@ -185,33 +230,48 @@ void reshape(int w, int h) {
 
 // Callback, handles input from the keyboard, non-arrow keys
 void keyboard(unsigned char key, int x, int y) {
-  switch (key) {
-  case 'r':
-    if (!gameStarted) {
-      glutTimerFunc(0, animationHandler, -1);
+  // active if game hasnt started - adds camera movement
+  if (!mimicGameCameraPlacement) {
+    switch (key) {
+      case 'a':
+        camera.x-=10;
+        break;
+      case 'w':
+        camera.y+=4;
+        break;
+      case 's':
+        camera.y-=4;
+        break;
+      case 'd':
+        camera.x+=10;
+        break;
     }
-    gameStarted = true;
-    break;
-  case 'h':
-    hideBooth = !hideBooth;
-    break;
-  case 'a':
-    camera.x-=10;
-    break;
-  case 'w':
-    camera.y+=4;
-    break;
-  case 's':
-    camera.y-=4;
-    break;
-  case 'd':
-    camera.x+=10;
-    break;
-  case 'f':
-    duck_1->hitDuck();
-    break;
-  case 27: // ESC
-    exit(0);
+  }
+
+  // always active
+  switch (key) {
+    case 'r':
+      if (!gameStarted) {
+        glutTimerFunc(0, animationHandler, -1);
+      }
+      gameStarted = true;
+      break;
+    case 'h':
+      hideBooth = !hideBooth;
+      break;
+    case 'p':
+      camera = Vector3(0.0f, -12.0f, 20.0f);
+      camDirection = Vector3(0.0f, 0.0f, -1.0);
+      mimicGameCameraPlacement = !mimicGameCameraPlacement;
+      break;
+    case 27: // ESC
+      exit(0);
+    case 32: // Space
+      bullet->shootBullet(xAng, yAng);
+      break;
+    case 'f':
+      duck_1->hitDuck();
+      break;
   }
   glutPostRedisplay(); // Trigger a window redisplay
 }
@@ -240,36 +300,43 @@ void updateCameraDirection() {
 
 // Mouse motion callback - use only if you want to
 void mouseMotionHandler(int xMouse, int yMouse) {
-  if (currentButton == GLUT_RIGHT_BUTTON) {
-    // Zoom in/out
-    float dy = yMouse - lastY;
-    lastY = yMouse;
-    camZoom -= dy * 0.2f; // Sensitivity
-    // if (camZoom < camZoomMin)
-    //   camZoom = camZoomMin;
-    // if (camZoom > camZoomMax)
-    //   camZoom = camZoomMax;
-    camera.z = camZoom;
+  mousePos = Vector2((xMouse/vWidth),(yMouse/vHeight)); 
+
+  // radians between gun and cursor
+  xAng= getThetaFromCamera(8,camera.x+(30*mousePos.x-15));
+  yAng= getThetaFromCamera(8,camera.y+(30*mousePos.y-15)+10);
+
+  // keeps gun within range, x e (-50, 50), y e (-25, 25)
+  if(std::abs(rad2Deg(xAng))>50) { 
+    if((rad2Deg(xAng))>50) xAng = deg2Rad(50);
+    else xAng = deg2Rad(-50);
   }
-  else if (currentButton == GLUT_LEFT_BUTTON) {
-    // Rotate camera around booth
-    float dx = xMouse - lastX;
-    float dy = yMouse - lastY;
-    lastX = xMouse;
-    lastY = yMouse;
-    yaw += dx * 0.3f; // Sensitivity
-    pitch -= dy * 0.3f;
-    // if (pitch > 40.0f)
-    //   pitch = 40.0f;
-    // if (pitch < -40.0f)
-    //   pitch = -40.0f;
-    // if (yaw < -125.0f)
-    //   yaw = -125.0f;
-    // if (yaw > -55.0f)
-    //   yaw = -55.0f;
-    updateCameraDirection();
+  if(std::abs(rad2Deg(yAng))>25) { 
+    if((rad2Deg(yAng))>25) yAng = deg2Rad(25);
+    else yAng = deg2Rad(-25);
   }
-  glutPostRedisplay();
+  
+  // if game starts- remove all camera movement functionality
+  if (!mimicGameCameraPlacement) {
+    if (currentButton == GLUT_RIGHT_BUTTON) {
+      // Zoom in/out
+      float dy = yMouse - lastY;
+      lastY = yMouse;
+      camZoom -= dy * 0.2f; // Sensitivity
+      camera.z = camZoom;
+    }
+    else if (currentButton == GLUT_LEFT_BUTTON) {
+      // Rotate camera around booth
+      float dx = xMouse - lastX;
+      float dy = yMouse - lastY;
+      lastX = xMouse;
+      lastY = yMouse;
+      yaw += dx * 0.3f; // Sensitivity
+      pitch -= dy * 0.3f;
+      updateCameraDirection();
+    }
+    glutPostRedisplay();
+  }
 }
 
 // Set up OpenGL. For viewport and projection setup see reshape().
