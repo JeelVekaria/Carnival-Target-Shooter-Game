@@ -1,5 +1,5 @@
 class QuadMesh {
-    private:
+private:
     GLfloat squareVertices[180];
     GLuint VAO;
     GLuint VBO;

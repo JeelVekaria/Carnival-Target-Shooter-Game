@@ -77,6 +77,55 @@ void Shaders::compileShaders() {
     glAttachShader(shaderProgram, vertexShader);
     glAttachShader(shaderProgram, fragmentShader);
     glLinkProgram(shaderProgram);
+
+    // Same steps as above but for bullseye shader
+    const char* vertexShaderSourceBullseye = R"(
+        #version 330 core
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 vertexColor;
+
+        out vec3 VertexColor;
+        out vec4 pixelPosition;
+
+        uniform mat4 model;
+        uniform mat4 view;
+        uniform mat4 projection;
+
+        void main() {
+            gl_Position = projection * view * model * vec4(aPos, 1.0);
+            VertexColor = vertexColor;
+            pixelPosition = vec4(aPos, 1.0);
+        }
+    )";
+
+    const char* fragmentShaderSourceBullseye = R"(
+        #version 330 core
+        out vec4 FragColor;
+
+        in vec3 VertexColor;
+        in vec4 pixelPosition;
+
+        void main() {
+            if(pixelPosition.z>0.9 || (pixelPosition.z<0.75 && pixelPosition.z>0.4)) {
+                FragColor = vec4(1.0, 0.0, 0.0, 1.0);
+            } else {
+                FragColor = vec4(VertexColor, 1.0);
+             }
+        }
+    )";
+
+    vertexShader = glCreateShader(GL_VERTEX_SHADER);
+    glShaderSource(vertexShader, 1, &vertexShaderSourceBullseye, NULL);
+    glCompileShader(vertexShader);
+    
+    fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(fragmentShader, 1, &fragmentShaderSourceBullseye, NULL);
+    glCompileShader(fragmentShader);
+    
+    shaderProgramBullseye = glCreateProgram();
+    glAttachShader(shaderProgramBullseye, vertexShader);
+    glAttachShader(shaderProgramBullseye, fragmentShader);
+    glLinkProgram(shaderProgramBullseye);
 }
 
 void Shaders::setShaderMatrices(int width, int height, Vector3 camera, Vector3 camDirection) {
@@ -113,6 +162,38 @@ void Shaders::setShaderMatrices(int width, int height, Vector3 camera, Vector3 c
     twoRotations = false;
 }
 
+void Shaders::setShaderMatricesBullseye(int width, int height, Vector3 camera, Vector3 camDirection) {
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, modelPosition);
+    model = glm::rotate(model, rotateAngle, modelRotate);
+    if (twoRotations){
+        model = glm::rotate(model, rotateAngle2, modelRotate2);
+    }
+    model = glm::scale(model, modelScale);
+    
+    glm::mat4 view = glm::lookAt(
+        glm::vec3(camera.x, camera.y, camera.z),
+        glm::vec3(camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+    
+    glm::mat4 projection = glm::perspective(
+        glm::radians(60.0f),
+        (float)width / height,
+        0.2f,
+        140.0f
+    );
+
+    GLint modelLoc = glGetUniformLocation(shaderProgramBullseye, "model");
+    GLint viewLoc = glGetUniformLocation(shaderProgramBullseye, "view");
+    GLint projLoc = glGetUniformLocation(shaderProgramBullseye, "projection");
+    
+    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+    glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
+
+    twoRotations = false;
+}
 
 void Shaders::position(float x, float y, float z) {
     modelPosition = glm::vec3(x,y,z);
@@ -138,6 +219,10 @@ void Shaders::scale(float x, float y, float z) {
 
 void Shaders::begin() {
     glUseProgram(shaderProgram);
+}
+
+void Shaders::beginBullseye() {
+    glUseProgram(shaderProgramBullseye);
 }
 
 void Shaders::resetTransformations() {

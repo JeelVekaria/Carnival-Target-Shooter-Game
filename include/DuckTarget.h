@@ -50,7 +50,7 @@ private:
     inline float deg2rad(float d) { return d * 3.14 / 180.0f; }
     std::array<glm::vec3, 4> getHitboxCoords();
 
-float arcThetaDeg = 90.0f;
+    float arcThetaDeg = 90.0f;
 
     Vector3 duckBody_mat_ambient;
     Vector3 duckBody_mat_specular;

@@ -3,6 +3,7 @@
 #include <fstream>
 #include <vector>
 #include <ctime>
+#include <array>
 
 #include <GL/glew.h>
 #ifdef _WIN32

@@ -12,6 +12,7 @@
 #include <array>
 #include "Gun.h"
 #include "Bullet.h"
+#include "SphereMesh.h"
 
 float vWidth = 650;  // Viewport width in pixels
 float vHeight = 500; // Viewport height in pixels
@@ -57,6 +58,8 @@ QuadMesh *boothRoof;
 QuadMesh *sky;
 QuadMesh *gunHandle;
 QuadMesh *gunBarrel;
+
+SphereMesh *sphere;
 
 std::array<DuckTarget*, 6> ducks;
 DuckTarget *duck_1;
@@ -115,6 +118,8 @@ void initObjects() {
   boothLeftPillar = new QuadMesh(0.8, 7.5, 2);
   boothRightPillar = new QuadMesh(0.8, 7.5, 2);
   boothRoof = new QuadMesh(11.2, 1.5, 2);
+
+  sphere = new SphereMesh();
 
   sky = new QuadMesh(30,30,30);
   gunHandle = new QuadMesh(0.5,0.5,2);
@@ -223,6 +228,11 @@ void display(void) {
   gluLookAt(camera.x, camera.y, camera.z,
             camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z,
             0.0f, 1.0f, 0.0f);
+
+  // shaders.beginBullseye();
+  //   shaders.setShaderMatricesBullseye(vWidth, vHeight, camera, camDirection);
+  //   sphere->drawSphereMesh();
+  // shaders.end();
 
   drawBackground();
   drawDucks();
@@ -411,7 +421,6 @@ int main(int argc, char **argv) {
   glutCreateWindow("Carnival Target Shooter Game");
   glewInit();
   initOpenGL(vWidth, vHeight);
-
   initObjects();
 
   // Register callback functions
