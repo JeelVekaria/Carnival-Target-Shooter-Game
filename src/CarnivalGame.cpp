@@ -37,6 +37,8 @@ Vector3 camDirection = Vector3(0.0f, 0.0f, -1.0);
 Vector3 gunAxis = Vector3(0.0, 1.0, 0.0);
 Vector2 gunRotation = Vector2(0.01, 0.01);
 
+float worldRotation = 0;
+
 // Mouse/Keyboard variables
 int currentButton;
 Vector2 mousePos;
@@ -52,6 +54,7 @@ QuadMesh *boothLeftPillar;
 QuadMesh *boothRightPillar;
 QuadMesh *boothRoof;
 
+QuadMesh *sky;
 QuadMesh *gunHandle;
 QuadMesh *gunBarrel;
 
@@ -113,6 +116,7 @@ void initObjects() {
   boothRightPillar = new QuadMesh(0.8, 7.5, 2);
   boothRoof = new QuadMesh(11.2, 1.5, 2);
 
+  sky = new QuadMesh(30,30,30);
   gunHandle = new QuadMesh(0.5,0.5,2);
   gunBarrel = new QuadMesh(0.3,0.8,0.2);
 }
@@ -195,6 +199,21 @@ void checkCollision(){
   }
 }
 
+void drawBackground() {
+  glPushMatrix();
+  shaders.begin();
+    texture.useTexture(1);
+    shaders.rotate(worldRotation, 0.0,  1.0, 0.0);
+    worldRotation+=0.001;
+    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
+    sky->drawQuadMesh();
+
+    
+  shaders.end();
+  
+  glPopMatrix();
+}
+
 // Callback, called whenever GLUT determines that the window should be
 // redisplayed or glutPostRedisplay() has been called.
 void display(void) {
@@ -205,6 +224,7 @@ void display(void) {
             camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z,
             0.0f, 1.0f, 0.0f);
 
+  drawBackground();
   drawDucks();
   drawBooth();
   drawGround();
