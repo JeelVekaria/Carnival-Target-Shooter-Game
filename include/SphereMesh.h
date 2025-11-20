@@ -12,6 +12,7 @@ private:
 
     void populateVerticies();
     void addToVAO();
+    void clearVerticies();
 
 public:
     SphereMesh(/* args */);

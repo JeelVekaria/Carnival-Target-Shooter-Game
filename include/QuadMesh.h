@@ -1,3 +1,5 @@
+#pragma once
+
 class QuadMesh {
 private:
     GLfloat squareVertices[180];

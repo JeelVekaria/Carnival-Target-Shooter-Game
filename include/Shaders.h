@@ -36,7 +36,10 @@ public:
 
     void begin();
     void beginBullseyeRelative(float spinAngle, float spinArcAngle, glm::vec3 pivotPoint, bool displayTargetRings);
-    
+
+    void beginGunRelative();
+    void setShaderMatricesGun();
+
     void resetTransformations();
     void end();
 };

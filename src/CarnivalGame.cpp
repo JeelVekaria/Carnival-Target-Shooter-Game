@@ -59,6 +59,8 @@ QuadMesh *sky;
 QuadMesh *gunHandle;
 QuadMesh *gunBarrel;
 
+Gun *gun;
+
 SphereMesh *sphere;
 
 std::array<DuckTarget*, 6> ducks;
@@ -112,7 +114,8 @@ void initObjects() {
 
   
   ground = new Ground();
-
+  
+  gun = new Gun();
   bullet = new Bullet();
   
   boothBase = new QuadMesh(8,3,4);
@@ -131,7 +134,7 @@ void drawGround() {
   shaders.begin();
   shaders.position(0.0f, -20.0f, 0.0f);
   shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-    texture.useTexture(3);
+    texture.useTexture(0);
     ground->drawGround();
   shaders.end();
 }
@@ -145,22 +148,22 @@ void drawDucks() {
 void drawBooth() {
   glPushMatrix();
     shaders.begin();
-    texture.useTexture(1);
+    texture.useTexture(0);
     shaders.position(0,-18,0);
     shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
     if (!hideBooth) boothBase->drawQuadMesh();
     
-    texture.useTexture(2);
+    texture.useTexture(0);
     shaders.position(-9.5,-13.5,0);
     shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
     boothLeftPillar->drawQuadMesh();
     
-    texture.useTexture(2);
+    texture.useTexture(0);
     shaders.position(9.5,-13.5,0);
     shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
     boothRightPillar->drawQuadMesh();
     
-    texture.useTexture(2);
+    texture.useTexture(0);
     shaders.position(0,-4.5,0);
     shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
     boothRoof->drawQuadMesh();
@@ -170,38 +173,47 @@ void drawBooth() {
   glPopMatrix();
 
 }
-
+void drawBullet() {
+  bullet->setTrajectory(Vector2(xAng, yAng));
+  bullet->drawBullet();
+  glm::vec3 mhm = bullet->getCoords();
+}
 
 void drawGun() {
-  glPushMatrix();
-  shaders.begin();
-    texture.useTexture(1);
-
+  texture.useTexture(1);
     shaders.position(camera.x,camera.y-3,camera.z-10);
     shaders.rotate2(-xAng, 0.0, 1.0, 0.0,
                     -yAng, 1.0, 0.0, 0.0);
 
-    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-    gunHandle->drawQuadMesh();
-    
-    // // TODO: Uncomment and complete gun model
-    // texture.useTexture(4);
-    // shaders.position(camera.x,camera.y-3.5,camera.z-9);
-    // shaders.rotate(gunRotation.x, gunAxis.x, 1, 1);
-    // shaders.rotate(gunRotation.y, 1.0, gunAxis.y, 1);
-    // shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-    // gunBarrel->drawQuadMesh();
-    
+    shaders.beginGunRelative();
+      gunHandle->drawQuadMesh();
   shaders.end();
-  
-  glPopMatrix();
 }
 
+void drawDuckHitbox() {
+  float xMargin = 0.75;
+  float yMargin = 0.7;
+  for(DuckTarget *duck : ducks) {
+    glm::vec3 hitboxCenter = duck->getCoords();
+    glPushMatrix();
+      glBegin(GL_QUADS);
+        glVertex3f(hitboxCenter.x - xMargin, hitboxCenter.y - yMargin, hitboxCenter.z+0.4); // Bottom-left
+        glVertex3f(hitboxCenter.x + xMargin, hitboxCenter.y - yMargin, hitboxCenter.z+0.4); // Bottom-right
+        glVertex3f(hitboxCenter.x + xMargin, hitboxCenter.y + yMargin, hitboxCenter.z+0.4); // Top-right
+        glVertex3f(hitboxCenter.x - xMargin, hitboxCenter.y + yMargin, hitboxCenter.z+0.4); // Top-left
+      glEnd();
+    glPopMatrix();
+  }
+
+
+}
 void checkCollision(){
   glm::vec3 bulletCoords = bullet->getCoords();
-
   for(DuckTarget *duck : ducks) {
-    if (duck->insideDuck(bulletCoords)) duck->hitDuck();
+    if (duck->insideDuck(bulletCoords)) { 
+      duck->hitDuck();
+      bullet->resetBullet();
+    }
   }
 }
 
@@ -230,12 +242,14 @@ void display(void) {
             camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z,
             0.0f, 1.0f, 0.0f);
 
+  // drawDuckHitbox(); // Uncomment to see duck hitbox
+
   drawBackground();
   drawDucks();
   drawBooth();
   drawGround();
   drawGun();
-  bullet->drawBullet();
+  drawBullet();
   checkCollision();
 
   glutSwapBuffers(); // Double buffering, swap buffers
@@ -287,6 +301,9 @@ void keyboard(unsigned char key, int x, int y) {
         break;
       case 'd':
         camera.x+=2;
+        break;
+      case 'f':
+        duck_1->hitDuck();
         break;
     }
   }
@@ -343,17 +360,17 @@ void mouseMotionHandler(int xMouse, int yMouse) {
   mousePos = Vector2((xMouse/vWidth),(yMouse/vHeight)); 
 
   // radians between gun and cursor
-  xAng= getThetaFromCamera(8,camera.x+(30*mousePos.x-15));
-  yAng= getThetaFromCamera(8,camera.y+(30*mousePos.y-15)+10);
+  xAng= getThetaFromCamera(8,camera.x+(30*mousePos.x-15))/3;
+  yAng= getThetaFromCamera(8,camera.y+(30*mousePos.y-15)+10)/3;
 
   // keeps gun within range, x e (-50, 50), y e (-25, 25)
-  if(std::abs(rad2Deg(xAng))>50) { 
-    if((rad2Deg(xAng))>50) xAng = deg2Rad(50);
-    else xAng = deg2Rad(-50);
+  if(std::abs(rad2Deg(xAng))>50/3) { 
+    if((rad2Deg(xAng))>50/3) xAng = deg2Rad(50/3);
+    else xAng = deg2Rad(-50/3);
   }
-  if(std::abs(rad2Deg(yAng))>25) { 
-    if((rad2Deg(yAng))>25) yAng = deg2Rad(25);
-    else yAng = deg2Rad(-25);
+  if(std::abs(rad2Deg(yAng))>25/3) { 
+    if((rad2Deg(yAng))>25/3) yAng = deg2Rad(25/3);
+    else yAng = deg2Rad(-25/3);
   }
   
   // if game starts- remove all camera movement functionality

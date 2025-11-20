@@ -100,6 +100,14 @@ void SphereMesh::drawSphereMesh() {
 
 void SphereMesh::setColor(float r, float g, float b) {
     color = glm::vec3(r,g,b);
+    
+    clearVerticies();
+    populateVerticies();
+    addToVAO();
+}
+
+void SphereMesh::clearVerticies() {
+    vertices.clear();
 }
 
 void SphereMesh::setRadiusStacksSlice(float radius, int stacks, int slices) {

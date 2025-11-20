@@ -204,6 +204,48 @@ void Shaders::beginBullseyeRelative(float spinAngle, float spinArcAngle, glm::ve
     setShaderMatrices2(width, height, camera, camDirection, deg2rad(spinAngle), deg2rad(spinArcAngle), pivotPoint, displayTargetRings);
 }
 
+void Shaders::beginGunRelative() {
+    glUseProgram(shaderProgram);
+    setShaderMatricesGun();
+}
+
+void Shaders::setShaderMatricesGun() {
+    glm::mat4 model = glm::mat4(1.0f);
+    glm::vec3 pivotPoint(0,-12,21);
+
+    model = glm::translate(model, pivotPoint);
+        model = glm::rotate(model, rotateAngle, modelRotate);
+        model = glm::rotate(model, rotateAngle2, modelRotate2);
+    model = glm::translate(model, -pivotPoint);
+
+    model = glm::translate(model, modelPosition);
+    model = glm::scale(model, modelScale);
+    
+    glm::mat4 view = glm::lookAt(
+        glm::vec3(camera.x, camera.y, camera.z),
+        glm::vec3(camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+    
+    glm::mat4 projection = glm::perspective(
+        glm::radians(60.0f),
+        (float)width / height,
+        0.2f,
+        140.0f
+    );
+
+    GLint modelLoc = glGetUniformLocation(shaderProgram, "model");
+    GLint viewLoc = glGetUniformLocation(shaderProgram, "view");
+    GLint projLoc = glGetUniformLocation(shaderProgram, "projection");
+    GLint stickLoc = glGetUniformLocation(shaderProgram, "stickToCamera");
+    
+    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+    glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
+    glUniform1i(stickLoc, false);
+    twoRotations = false;
+}
+
 void Shaders::setShaderMatrices2(int width, int height, Vector3 camera, Vector3 camDirection, float spinAngle, float spinArcAngle, glm::vec3 pivotPoint, bool displayTargetRings) {
     glm::mat4 model = glm::mat4(1.0f);
     

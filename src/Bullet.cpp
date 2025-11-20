@@ -28,11 +28,11 @@ float Bullet::deg2Rad(float degrees) {
 }
 
 Bullet::Bullet(){
+    sphere = new SphereMesh();
+    sphere->setColor(0.8,0,0.4);
     bulletShot = false;
     bulletMovement = 0.0;
-    bulletAngle = Vector2(0.1, 0.1);
-    bulletMaxDistance = 12;
-
+    bulletMaxDistance = 14;
     bullet_mat_ambient = Vector3(0.9f, 0.1f, 0.1f);
     bullet_mat_diffuse = Vector3(0.7f, 0.0f, 0.0f);
     bullet_mat_specular = Vector3(0.6f, 0.2f, 0.0f);
@@ -41,9 +41,15 @@ Bullet::Bullet(){
 
 glm::vec3 Bullet::getCoords() {
         glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.0f, -15.0f, 7.0f));
-        model = glm::rotate(model, glm::radians(bulletAngle.x), glm::vec3(0,1,0));
-        model = glm::rotate(model, glm::radians(bulletAngle.y), glm::vec3(1,0,0));
+        glm::vec3 pivotPoint(0,-12,21);
+
+        // pivot point
+        model = glm::translate(model, pivotPoint);
+            model = glm::rotate(model, -xAng, glm::vec3(0,1,0));
+            model = glm::rotate(model, -yAng, glm::vec3(1,0,0));
+        model = glm::translate(model, -pivotPoint);
+
+        model = glm::translate(model, glm::vec3(0.0f, -15.0f, 10.0f));
         model = glm::translate(model, glm::vec3(0,0,-bulletMovement));
         // Extract translation (x,y,z) from the 4th column
         glm::vec3 bulletPos(model[3]);
@@ -51,34 +57,26 @@ glm::vec3 Bullet::getCoords() {
 }
 
 void Bullet::drawBullet() {
-    if(bulletShot){
+    Vector3 camera(0.0f, -12.0f, 20.0f);
+    shaders.scale(0.4,0.4,0.4);
+    shaders.position(0,camera.y-3,camera.z-bulletMovement-10);
+    shaders.rotate2(-xAng, 0.0, 1.0, 0.0,
+                    -yAng, 1.0, 0.0, 0.0);
 
-        setMaterial(bullet_mat_ambient, bullet_mat_diffuse, bullet_mat_specular, bullet_mat_shininess);
-        
-        glPushMatrix();
-        // translatef is the camera position (0, -12, 20) + shift (0, -3, -13)  
-        glTranslatef(0.0f, -15.0f, 7.0f);
-        glRotatef(bulletAngle.x, 0.0, 1.0, 0.0);
-        glRotatef(bulletAngle.y, 1.0, 0.0, 0.0);
-        glTranslatef(0, 0, -bulletMovement);
-        gluSphere(gluNewQuadric(), 0.3f, 20, 20);
-        glPopMatrix();
-        
+    shaders.beginGunRelative();
+        sphere->drawSphereMesh();
+    shaders.end();
+
         if(bulletShot) {
             bulletMovement += 0.4;
             if (bulletMovement > bulletMaxDistance) {
                 resetBullet();
             }
         }
-    }
 }
-
-
 
 void Bullet::shootBullet(float xAng, float yAng) {
     if (!bulletShot && bulletMovement<bulletMaxDistance) {
-        bulletAngle.x = rad2Deg(-xAng);
-        bulletAngle.y = rad2Deg(-yAng);  
         bulletShot = true;
     }
 }
@@ -98,4 +96,11 @@ void Bullet::setMaterial(Vector3 ambient, Vector3 diffuse, Vector3 specular, GLf
     glMaterialfv(GL_FRONT, GL_SPECULAR, bullet_diffuse);
     glMaterialfv(GL_FRONT, GL_DIFFUSE, bullet_specular);
     glMaterialfv(GL_FRONT, GL_SHININESS, bullet_shininess);
+}
+
+void Bullet::setTrajectory(Vector2 angles) {
+    if (!bulletShot && bulletMovement<bulletMaxDistance) {
+        xAng = angles.x;
+        yAng = angles.y;
+    }
 }

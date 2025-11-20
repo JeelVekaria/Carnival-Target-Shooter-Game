@@ -20,8 +20,15 @@
 #include "Vectors.h"
 #include "Gun.h"
 
+void Gun::drawGunBarrel() {
+    shaders.begin();
+        quad->drawQuadMesh();
+    shaders.end();
+}
 
-Gun::Gun() {
+Gun::Gun()
+{
+    quad = new QuadMesh();
     GLfloat gunVerticies[] = {
     // --- Handle (vertical block) ---
     // Front face
@@ -106,12 +113,6 @@ Gun::Gun() {
 }
 
 void Gun::drawGun() {
-    glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 90);
-    glBindVertexArray(0);
-}
+    drawGunBarrel();
 
-// void Gun::setShaderTexture(Shaders shaders, Textures texture) {
-//     this->shaders = shaders;
-//     this->texture = texture;
-// }
+}

@@ -80,7 +80,7 @@ DuckTarget::DuckTarget() {
 
 glm::vec3 DuckTarget::getCoords() {
     glm::mat4 model = glm::mat4(1.0f);
-    model = glm::translate(model, glm::vec3(duckXPos, duckYPos, 0));
+    model = glm::translate(model, glm::vec3(duckXPos, duckYPos+ duckBodyScaleY, 0));
     model = glm::scale(model, glm::vec3(duckBodyScaleX, duckBodyScaleY, duckScaleZ));
 
     glm::vec3 duckPosition(model[3]);
@@ -90,12 +90,12 @@ glm::vec3 DuckTarget::getCoords() {
 std::array<glm::vec3,4> DuckTarget::getHitboxCoords() {
     std::array<glm::vec3,4> hitbox;
     glm::vec3 duckPosition = getCoords();
-    float xDis = 0.75;
+    float xDis = 0.8;
     float yDis = 0.7;
-    hitbox[0] = glm::vec3(duckPosition.x - xDis,duckPosition.y + duckBodyScaleY + yDis,duckPosition.z); // top left
-    hitbox[1] = glm::vec3(duckPosition.x - xDis,duckPosition.y + duckBodyScaleY - yDis,duckPosition.z); // bottom left
-    hitbox[2] = glm::vec3(duckPosition.x + xDis,duckPosition.y + duckBodyScaleY - yDis,duckPosition.z); // bottom right
-    hitbox[3] = glm::vec3(duckPosition.x + xDis,duckPosition.y + duckBodyScaleY + yDis,duckPosition.z); // top right
+    hitbox[0] = glm::vec3(duckPosition.x - xDis,duckPosition.y + yDis,duckPosition.z); // top left
+    hitbox[1] = glm::vec3(duckPosition.x - xDis,duckPosition.y - yDis,duckPosition.z); // bottom left
+    hitbox[2] = glm::vec3(duckPosition.x + xDis,duckPosition.y - yDis,duckPosition.z); // bottom right
+    hitbox[3] = glm::vec3(duckPosition.x + xDis,duckPosition.y + yDis,duckPosition.z); // top right
     return hitbox;
 }
 
@@ -110,7 +110,7 @@ bool DuckTarget::insideDuck(glm::vec3 bulletCoords) {
     if(
       bulletCoords.x > topLeft.x && bulletCoords.x > botLeft.x && bulletCoords.x < botRight.x && bulletCoords.x < topRight.x &&
       bulletCoords.y < topLeft.y && bulletCoords.y > botLeft.y && bulletCoords.y > botRight.y && bulletCoords.y < topRight.y &&
-      bulletCoords.z < topLeft.z
+      bulletCoords.z < topLeft.z && bulletCoords.z > (topLeft.z - 0.5)
     ) {
       return true;
     }
