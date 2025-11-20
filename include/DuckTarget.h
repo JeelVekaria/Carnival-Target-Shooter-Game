@@ -1,3 +1,5 @@
+#include "SphereMesh.h"
+#include "Shaders.h"
 
 class DuckTarget {
 
@@ -21,10 +23,15 @@ public:
     void positionDuck(int position, DuckPhase phase);
 
 private:
-    float duckBodyScaleX, duckBodyScaleY , duckBodyScaleZ;
-    float duckHeadScale, duckHeadScaleZ;
-    float duckBeakScaleX, duckBeakScaleY, duckBeakScaleZ;
-    float duckTailScaleX, duckTailScaleY, duckTailScaleZ;
+    SphereMesh *duckBodySphere;
+    Shaders& shaders = Shaders::getInstance();
+
+    float duckBodyScaleX, duckBodyScaleY;
+    float duckHeadScale;
+    float duckBeakScaleX, duckBeakScaleY;
+    float duckTailScaleX, duckTailScaleY;
+    float duckScaleZ;
+
 
     float duckStartingXPos, duckStartingYPos;
     float duckXPos, duckYPos;

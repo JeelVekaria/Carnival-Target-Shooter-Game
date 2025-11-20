@@ -1,3 +1,4 @@
+#pragma once
 class SphereMesh {
 private:
     std::vector<float> vertices;

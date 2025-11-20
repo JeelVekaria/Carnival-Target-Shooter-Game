@@ -23,10 +23,13 @@
 #include "Waves.h"
 
 DuckTarget::DuckTarget() {
-    duckBodyScaleX = 1.0f, duckBodyScaleY = 0.833f * duckBodyScaleX, duckBodyScaleZ = 0.2f * duckBodyScaleX;
-    duckHeadScale = 0.5f * duckBodyScaleX, duckHeadScaleZ = 0.2 * duckBodyScaleX;
-    duckBeakScaleX = 0.3f * duckHeadScale, duckBeakScaleY = 0.6f * duckHeadScale, duckBeakScaleZ = duckHeadScale;
-    duckTailScaleX = 0.2 * duckBodyScaleX, duckTailScaleY = 0.5f * duckBodyScaleY, duckTailScaleZ = 0.5f * duckBodyScaleX;
+    duckScaleZ = 0.2;
+    duckBodyScaleX = 1.0f, duckBodyScaleY = 0.833f * duckBodyScaleX;
+    duckHeadScale = 0.6f * duckBodyScaleX;
+    duckBeakScaleX = 0.2f * duckHeadScale, duckBeakScaleY = 0.4f * duckHeadScale;
+    duckTailScaleX = 0.2 * duckBodyScaleX, duckTailScaleY = 0.5f * duckBodyScaleY;
+
+    duckBodySphere = new SphereMesh();
 
     duckStartingXPos = -6.3, duckStartingYPos = -15;
     duckXPos = duckStartingXPos;
@@ -78,7 +81,7 @@ DuckTarget::DuckTarget() {
 glm::vec3 DuckTarget::getCoords() {
     glm::mat4 model = glm::mat4(1.0f);
     model = glm::translate(model, glm::vec3(duckXPos, duckYPos, 0));
-    model = glm::scale(model, glm::vec3(duckBodyScaleX, duckBodyScaleY, duckBodyScaleZ));
+    model = glm::scale(model, glm::vec3(duckBodyScaleX, duckBodyScaleY, duckScaleZ));
 
     glm::vec3 duckPosition(model[3]);
     return duckPosition;
@@ -87,15 +90,12 @@ glm::vec3 DuckTarget::getCoords() {
 std::array<glm::vec3,4> DuckTarget::getHitboxCoords() {
     std::array<glm::vec3,4> hitbox;
     glm::vec3 duckPosition = getCoords();
-    
-    // test = new QuadMesh(0.75,0.5,1);
     float xDis = 0.75;
-    float yDis = 0.6;
-    // 
-    hitbox[0] = glm::vec3(duckPosition.x - xDis,duckPosition.y + yDis,duckPosition.z); // top left
-    hitbox[1] = glm::vec3(duckPosition.x - xDis,duckPosition.y - yDis,duckPosition.z); // bottom left
-    hitbox[2] = glm::vec3(duckPosition.x + xDis,duckPosition.y - yDis,duckPosition.z); // bottom right
-    hitbox[3] = glm::vec3(duckPosition.x + xDis,duckPosition.y + yDis,duckPosition.z); // top right
+    float yDis = 0.7;
+    hitbox[0] = glm::vec3(duckPosition.x - xDis,duckPosition.y + duckBodyScaleY + yDis,duckPosition.z); // top left
+    hitbox[1] = glm::vec3(duckPosition.x - xDis,duckPosition.y + duckBodyScaleY - yDis,duckPosition.z); // bottom left
+    hitbox[2] = glm::vec3(duckPosition.x + xDis,duckPosition.y + duckBodyScaleY - yDis,duckPosition.z); // bottom right
+    hitbox[3] = glm::vec3(duckPosition.x + xDis,duckPosition.y + duckBodyScaleY + yDis,duckPosition.z); // top right
     return hitbox;
 }
 
@@ -117,73 +117,67 @@ bool DuckTarget::insideDuck(glm::vec3 bulletCoords) {
     return false;
 }
 
-
-
 void DuckTarget::drawDuck() {
-    glPushMatrix();
-        glTranslatef(duckXPos, duckYPos, 0);
-        glRotatef(spin, 0, 0, 1.0);
-
-        // if duck is hit, rotate downwards away from shooter (towards negative Z axis)
-        if (duckHit) {
-            if (abs(spinX) < 90) {
-                glRotatef(spinX, -1.0, 0, 0);
-                spinX += 12;
-            } else {
-                spinX = 90;
-                glRotatef(spinX, -1.0, 0, 0);
-            }
-        } 
-        // If duck is not hit and is on bottom straight, recover rotation
-        else if (!duckHit && duckPhase == BOTTOM_STRAIGHT) {
-            if (abs(spinX) > 0) {
-                glRotatef(spinX, -1.0, 0, 0);
-                spinX -= 2;
-            }
+    // if duck is hit, rotate downwards away from shooter (towards negative Z axis)
+    if (duckHit) {
+        if (abs(spinX) < 90) {
+            spinX += 12;
+        } else {
+            spinX = 90;
         }
-        drawDuckBody();
-        drawDuckTail();
-        drawDuckHead();
-    glPopMatrix();
+    } 
+    // If duck is not hit and is on bottom straight, recover rotation
+    else if (!duckHit && duckPhase == BOTTOM_STRAIGHT) {
+        if (abs(spinX) > 0) {
+            spinX -= 2;
+        }
+    }
+
+    drawDuckBody();
+    drawDuckTail();
+    drawDuckHead();
 }
 
 void DuckTarget::drawDuckBody() {
-    setMaterial(duckBody_mat_ambient, duckBody_mat_diffuse, duckBody_mat_specular, duckBody_mat_shininess);
-    glPushMatrix();
-        glScalef(duckBodyScaleX, duckBodyScaleY, duckBodyScaleZ);
-        gluSphere(gluNewQuadric(), 1.0f, 20, 20);
-    glPopMatrix();
+    shaders.scale(duckBodyScaleX, duckBodyScaleY, duckScaleZ);
+    shaders.position(duckXPos,duckBodyScaleY + duckYPos,0);
+    shaders.beginBullseyeRelative(spinX, spin, glm::vec3(duckXPos, duckBodyScaleY+duckYPos-0.833, duckScaleZ), true);
+        duckBodySphere->drawSphereMesh();
+    shaders.end();
 }
 
 void DuckTarget::drawDuckTail() {
-    setMaterial(duckBody_mat_ambient, duckBody_mat_diffuse, duckBody_mat_specular, duckBody_mat_shininess);
-    glPushMatrix();
-        glTranslatef(-0.6f * duckBodyScaleX, 0.2f * duckBodyScaleY, 0.0f); // relative to body
-        glRotatef(-90, 0.0f, 1.0f, 0.0f);
-        glRotatef(-60, 1.0f, 0.0f, 0.0f);
-        glScalef(duckTailScaleX, duckTailScaleY, duckTailScaleZ);
-        gluCylinder(gluNewQuadric(), 1.0f, 0.3f, 1.5, 20, 20);
-    glPopMatrix();
+    shaders.position(-1.0f * duckBodyScaleX + duckXPos, 1.4*duckBodyScaleY+duckYPos, 0.0f);
+    shaders.rotate(45, 0.0f, 0.0f, 1.0f);
+    shaders.scale(duckTailScaleX, duckTailScaleY, duckScaleZ);
+    shaders.beginBullseyeRelative(spinX, spin, glm::vec3(duckXPos, duckBodyScaleY+duckYPos-0.833, duckScaleZ), false);
+        duckBodySphere->drawSphereMesh();
+    shaders.end();
 }
 
 void DuckTarget::drawDuckHead() {
-    setMaterial(duckBody_mat_ambient, duckBody_mat_diffuse, duckBody_mat_specular, duckBody_mat_shininess);
-    glPushMatrix();
-        glTranslatef(0.8f * duckBodyScaleX, 1.0f * duckBodyScaleY, 0.0f); // relative to body
-        glScalef(duckHeadScale, duckHeadScale, duckHeadScaleZ);
-        gluSphere(gluNewQuadric(), 1.0f, 20, 20);
-        drawDuckBeak(); // Beak nested inside head
-    glPopMatrix();
+    shaders.position(0.9 * duckBodyScaleX + duckXPos, 1.9f * duckBodyScaleY + duckYPos, 0.0f);
+    shaders.scale(duckHeadScale, duckHeadScale, duckScaleZ);
+    shaders.beginBullseyeRelative(spinX, spin, glm::vec3(duckXPos, duckBodyScaleY+duckYPos-0.833, duckScaleZ), false);
+        duckBodySphere->drawSphereMesh();
+        drawDuckBeak();
+    shaders.end();
 }
 
 void DuckTarget::drawDuckBeak() {
-    setMaterial(duckBeak_mat_ambient, duckBeak_mat_diffuse, duckBeak_mat_specular, duckBeak_mat_shininess);
-    glPushMatrix();
-        glTranslatef(0.9f, 0.0f, 0.0f); // relative to head
-        glRotatef(90, 0.0f, 1.0f, 0.0f);
-        glScalef(duckBeakScaleX, duckBeakScaleY, duckBeakScaleZ);
-        gluCylinder(gluNewQuadric(), 1.0f, 0.0f, 1.0f, 20, 20);
-    glPopMatrix();
+    shaders.position(1.5f * duckBodyScaleX + duckXPos, 1.7f * duckBodyScaleY + duckYPos, 0.0f);
+    shaders.scale(duckBeakScaleX, duckBeakScaleY, duckScaleZ);
+    shaders.rotate(-30, 0.0, 0.0, 1.0);
+    shaders.beginBullseyeRelative(spinX, spin, glm::vec3(duckXPos, duckBodyScaleY+duckYPos-0.833, duckScaleZ), false);
+        duckBodySphere->drawSphereMesh();
+
+        shaders.position(1.5f * duckBodyScaleX + duckXPos, 1.9f * duckBodyScaleY + duckYPos, 0.0f);
+        shaders.scale(duckBeakScaleX, duckBeakScaleY, duckScaleZ);
+        shaders.rotate(30, 0.0, 0.0, 1.0);
+        shaders.beginBullseyeRelative(spinX, spin, glm::vec3(duckXPos, duckBodyScaleY+duckYPos-0.833, duckScaleZ), false);
+            duckBodySphere->drawSphereMesh();
+
+    shaders.end();
 }
 
 void DuckTarget::positionDuck(int position, DuckPhase phase) {

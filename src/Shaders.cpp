@@ -20,7 +20,12 @@
 #include "Vectors.h"
 #include "Shaders.h"
 
-void Shaders::compileShaders() {
+float Shaders::deg2rad(float degree) {
+    return degree * 3.141592 / 180.0;
+}
+
+void Shaders::compileShaders()
+{
     modelPosition = glm::vec3(0.0f, 0.0f, 0.0f);
     modelRotate = glm::vec3(1.0f, 1.0f, 1.0f);
     modelScale = glm::vec3(1.0f, 1.0f, 1.0f);
@@ -82,7 +87,7 @@ void Shaders::compileShaders() {
     const char* vertexShaderSourceBullseye = R"(
         #version 330 core
         layout(location = 0) in vec3 aPos;
-        layout(location = 1) in vec3 vertexColor;
+        layout(location = 2) in vec3 vertexColor;
 
         out vec3 VertexColor;
         out vec4 pixelPosition;
@@ -106,7 +111,7 @@ void Shaders::compileShaders() {
         in vec4 pixelPosition;
 
         void main() {
-            if(pixelPosition.z>0.9 || (pixelPosition.z<0.75 && pixelPosition.z>0.4)) {
+            if(pixelPosition.z>0.95 || (pixelPosition.z<0.84 && pixelPosition.z>0.62)) {
                 FragColor = vec4(1.0, 0.0, 0.0, 1.0);
             } else {
                 FragColor = vec4(VertexColor, 1.0);
@@ -129,6 +134,11 @@ void Shaders::compileShaders() {
 }
 
 void Shaders::setShaderMatrices(int width, int height, Vector3 camera, Vector3 camDirection) {
+    this->width=width;
+    this->height=height;
+    this->camera=camera;
+    this->camDirection=camDirection;
+
     glm::mat4 model = glm::mat4(1.0f);
     model = glm::translate(model, modelPosition);
     model = glm::rotate(model, rotateAngle, modelRotate);
@@ -162,39 +172,6 @@ void Shaders::setShaderMatrices(int width, int height, Vector3 camera, Vector3 c
     twoRotations = false;
 }
 
-void Shaders::setShaderMatricesBullseye(int width, int height, Vector3 camera, Vector3 camDirection) {
-    glm::mat4 model = glm::mat4(1.0f);
-    model = glm::translate(model, modelPosition);
-    model = glm::rotate(model, rotateAngle, modelRotate);
-    if (twoRotations){
-        model = glm::rotate(model, rotateAngle2, modelRotate2);
-    }
-    model = glm::scale(model, modelScale);
-    
-    glm::mat4 view = glm::lookAt(
-        glm::vec3(camera.x, camera.y, camera.z),
-        glm::vec3(camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z),
-        glm::vec3(0.0f, 1.0f, 0.0f)
-    );
-    
-    glm::mat4 projection = glm::perspective(
-        glm::radians(60.0f),
-        (float)width / height,
-        0.2f,
-        140.0f
-    );
-
-    GLint modelLoc = glGetUniformLocation(shaderProgramBullseye, "model");
-    GLint viewLoc = glGetUniformLocation(shaderProgramBullseye, "view");
-    GLint projLoc = glGetUniformLocation(shaderProgramBullseye, "projection");
-    
-    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-    glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
-    glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
-
-    twoRotations = false;
-}
-
 void Shaders::position(float x, float y, float z) {
     modelPosition = glm::vec3(x,y,z);
 }
@@ -219,11 +196,61 @@ void Shaders::scale(float x, float y, float z) {
 
 void Shaders::begin() {
     glUseProgram(shaderProgram);
+    setShaderMatrices(width, height, camera, camDirection);
 }
 
-void Shaders::beginBullseye() {
+void Shaders::beginBullseyeRelative(float spinAngle, float spinArcAngle, glm::vec3 pivotPoint, bool displayTargetRings) {
     glUseProgram(shaderProgramBullseye);
+    setShaderMatrices2(width, height, camera, camDirection, deg2rad(spinAngle), deg2rad(spinArcAngle), pivotPoint, displayTargetRings);
 }
+
+void Shaders::setShaderMatrices2(int width, int height, Vector3 camera, Vector3 camDirection, float spinAngle, float spinArcAngle, glm::vec3 pivotPoint, bool displayTargetRings) {
+    glm::mat4 model = glm::mat4(1.0f);
+    
+    model = glm::translate(model, pivotPoint);
+        model = glm::rotate(model, -spinAngle, glm::vec3(1,0,0)); // sets falling angle
+        model = glm::rotate(model, spinArcAngle, glm::vec3(0,0,1)); // rotate angle around arcs
+    model = glm::translate(model, -pivotPoint);
+
+    model = glm::translate(model, modelPosition);
+    model = glm::rotate(model, rotateAngle, modelRotate);
+    model = glm::scale(model, modelScale);
+    
+    glm::mat4 view = glm::lookAt(
+        glm::vec3(camera.x, camera.y, camera.z),
+        glm::vec3(camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+    
+    glm::mat4 projection = glm::perspective(
+        glm::radians(60.0f),
+        (float)width / height,
+        0.2f,
+        140.0f
+    );
+
+    GLint modelLoc;
+    GLint viewLoc;
+    GLint projLoc;
+    if (displayTargetRings) {
+        modelLoc = glGetUniformLocation(shaderProgramBullseye, "model");
+        viewLoc  = glGetUniformLocation(shaderProgramBullseye, "view");
+        projLoc  = glGetUniformLocation(shaderProgramBullseye, "projection");
+    } else {
+        glUseProgram(shaderProgram);
+        modelLoc = glGetUniformLocation(shaderProgram, "model");
+        viewLoc  = glGetUniformLocation(shaderProgram, "view");
+        projLoc  = glGetUniformLocation(shaderProgram, "projection");
+    }
+
+    
+    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+    glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
+
+    twoRotations = false;
+}
+
 
 void Shaders::resetTransformations() {
     modelPosition = glm::vec3(0.0f, 0.0f, 0.0f);

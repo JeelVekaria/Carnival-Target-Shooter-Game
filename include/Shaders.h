@@ -1,3 +1,5 @@
+#pragma once
+
 class Shaders {
 private:
     GLuint shaderProgram;
@@ -10,11 +12,22 @@ private:
     float rotateAngle2;
     glm::vec3 modelRotate2;
 
+    int width;
+    int height;
+    Vector3 camera;
+    Vector3 camDirection;
+    float deg2rad(float degree);
+    
+    
+    
 public:
+    static Shaders& getInstance() {
+        static Shaders instance;
+        return instance;
+    };
     void compileShaders();
     void setShaderMatrices(int width, int height, Vector3 camera, Vector3 camDirection);
-
-    void setShaderMatricesBullseye(int width, int height, Vector3 camera, Vector3 camDirection);
+    void setShaderMatrices2(int width, int height, Vector3 camera, Vector3 camDirection, float spinAngle, float spinArcAngle, glm::vec3 pivotPoint, bool displayTargetRings);
 
     void position(float x, float y, float z);
     void rotate(float angle, float x, float y, float z);
@@ -22,7 +35,7 @@ public:
     void scale(float x, float y, float z);
 
     void begin();
-    void beginBullseye();
+    void beginBullseyeRelative(float spinAngle, float spinArcAngle, glm::vec3 pivotPoint, bool displayTargetRings);
     
     void resetTransformations();
     void end();

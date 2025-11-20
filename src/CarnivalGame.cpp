@@ -69,7 +69,7 @@ DuckTarget *duck_4;
 DuckTarget *duck_5;
 DuckTarget *duck_6;
 
-Shaders shaders;
+Shaders& shaders = Shaders::getInstance();
 Textures texture;
 
 float getThetaFromCamera(float adjacent, float opposite) {
@@ -84,6 +84,7 @@ float deg2Rad(float degrees) {
 }
 
 void initObjects() {
+  shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
   shaders.compileShaders();
   texture.initializeTextures();
 
@@ -114,10 +115,10 @@ void initObjects() {
 
   bullet = new Bullet();
   
-  boothBase = new QuadMesh(8,3,2);
-  boothLeftPillar = new QuadMesh(0.8, 7.5, 2);
-  boothRightPillar = new QuadMesh(0.8, 7.5, 2);
-  boothRoof = new QuadMesh(11.2, 1.5, 2);
+  boothBase = new QuadMesh(8,3,4);
+  boothLeftPillar = new QuadMesh(0.8, 7.5, 4);
+  boothRightPillar = new QuadMesh(0.8, 7.5, 4);
+  boothRoof = new QuadMesh(11.2, 1.5, 4);
 
   sphere = new SphereMesh();
 
@@ -229,11 +230,6 @@ void display(void) {
             camera.x + camDirection.x, camera.y + camDirection.y, camera.z + camDirection.z,
             0.0f, 1.0f, 0.0f);
 
-  // shaders.beginBullseye();
-  //   shaders.setShaderMatricesBullseye(vWidth, vHeight, camera, camDirection);
-  //   sphere->drawSphereMesh();
-  // shaders.end();
-
   drawBackground();
   drawDucks();
   drawBooth();
@@ -259,6 +255,7 @@ void animationHandler(int) {
 
 // Callback, called at initialization and whenever user resizes the window.
 void reshape(int w, int h) {
+  shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
   // Set up viewport, projection, then change to modelview matrix mode -
   // display function will then set up camera and do modeling transforms.
   glViewport(0, 0, (GLsizei)w, (GLsizei)h);
