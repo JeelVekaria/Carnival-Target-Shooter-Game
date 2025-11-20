@@ -17,6 +17,7 @@
 float vWidth = 650;  // Viewport width in pixels
 float vHeight = 500; // Viewport height in pixels
 
+int score = 0;
 bool gameStarted = false;
 bool mimicGameCameraPlacement = false;
 // bool bulletShot = false;
@@ -58,6 +59,8 @@ QuadMesh *boothRoof;
 QuadMesh *sky;
 QuadMesh *gunHandle;
 QuadMesh *gunBarrel;
+
+QuadMesh *scoreboard;
 
 Gun *gun;
 
@@ -128,6 +131,8 @@ void initObjects() {
   sky = new QuadMesh(30,30,30);
   gunHandle = new QuadMesh(0.5,0.5,2);
   gunBarrel = new QuadMesh(0.3,0.8,0.2);
+
+  scoreboard = new QuadMesh(2,2,0);
 }
 
 void drawGround() {
@@ -212,6 +217,7 @@ void checkCollision(){
   for(DuckTarget *duck : ducks) {
     if (duck->insideDuck(bulletCoords)) { 
       duck->hitDuck();
+      score++;
       bullet->resetBullet();
     }
   }
@@ -230,6 +236,27 @@ void drawBackground() {
   shaders.end();
   
   glPopMatrix();
+}
+
+void drawScore() {
+  std::string scoreString = std::to_string(score);
+  if (scoreString.length()<2) {
+    scoreString = "0"+scoreString;
+  }
+
+  int digOnes = std::stoi(std::to_string(scoreString[1]-'0'));
+  int digTens = std::stoi(std::to_string(scoreString[0]-'0'));
+
+  shaders.position(-2,-8,0);
+  shaders.begin();
+    texture.useTextureNumber(digTens);
+    scoreboard->drawQuadMesh();
+    
+    shaders.position(2,-8,0);
+    shaders.begin();
+      texture.useTextureNumber(digOnes);
+      scoreboard->drawQuadMesh();
+  shaders.end();
 }
 
 // Callback, called whenever GLUT determines that the window should be
@@ -251,6 +278,7 @@ void display(void) {
   drawGun();
   drawBullet();
   checkCollision();
+  drawScore();
 
   glutSwapBuffers(); // Double buffering, swap buffers
 }
