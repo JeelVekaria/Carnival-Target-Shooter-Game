@@ -57,7 +57,6 @@ QuadMesh *boothLeftPillar;
 QuadMesh *boothRightPillar;
 QuadMesh *boothRoof;
 
-QuadMesh *sky;
 QuadMesh *gunHandle;
 QuadMesh *gunBarrel;
 
@@ -66,6 +65,7 @@ QuadMesh *scoreboard;
 Gun *gun;
 
 SphereMesh *sphere;
+QuadMesh *quad;
 
 std::array<DuckTarget*, 6> ducks;
 DuckTarget *duck_1;
@@ -127,9 +127,9 @@ void initObjects() {
   boothRightPillar = new QuadMesh(0.8, 7.5, 4);
   boothRoof = new QuadMesh(11.2, 1.5, 4);
 
-  sphere = new SphereMesh();
+  sphere = new SphereMesh(1);
+  quad = new QuadMesh();
 
-  sky = new QuadMesh(30,30,30);
   gunHandle = new QuadMesh(0.5,0.5,2);
   gunBarrel = new QuadMesh(0.3,0.8,0.2);
 
@@ -227,12 +227,13 @@ void checkCollision(){
 
 void drawBackground() {
   glPushMatrix();
+  shaders.scale(60,60,60);
+  shaders.rotate(worldRotation, 0.0,  1.0, 0.0);
+  shaders.position(0,-15,0);
   shaders.begin();
-    texture.useTexture(1);
-    shaders.rotate(worldRotation, 0.0,  1.0, 0.0);
+  texture.useTexture(3);
     worldRotation+=0.001;
-    shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-    sky->drawQuadMesh();
+    sphere->drawSphereMesh();
 
     
   shaders.end();

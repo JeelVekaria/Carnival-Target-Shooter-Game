@@ -11,11 +11,14 @@ private:
 
 
     void populateVerticies();
+    void populateVerticiesTexture();
     void addToVAO();
+    void addToVAOTexture();
     void clearVerticies();
 
 public:
     SphereMesh(/* args */);
+    SphereMesh(int x);
     void drawSphereMesh();
     void setColor(float r, float g, float b);
     void setRadiusStacksSlice( float radius, int stacks, int slices);

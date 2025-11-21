@@ -15,7 +15,7 @@ void Textures::initializeTextures() {
         "media/image.png",
         "media/image2.png",
         "media/image3.png",
-        "media/ermAkshually.png",
+        "media/sky.png",
         "media/despair.png",
     };
     std::array<std::string, 10> textureNumberFiles = {
@@ -53,7 +53,7 @@ void Textures::initializeTextures() {
         );
 
         if(textureNumber[i] == 0) {
-            printf("SOIL loading error for %s: '%s'\n", textureFiles[i], SOIL_last_result());
+            printf("SOIL loading error for %s: '%s'\n", textureNumberFiles[i], SOIL_last_result());
         }
     }
 }
