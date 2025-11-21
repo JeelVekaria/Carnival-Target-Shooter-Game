@@ -193,6 +193,14 @@ void drawGun() {
 
     shaders.beginGunRelative();
       gunHandle->drawQuadMesh();
+      
+    shaders.scale(0.8,2,0.5);
+    shaders.position(camera.x,camera.y-4,camera.z-10);
+    shaders.rotate2(-xAng, 0.0, 1.0, 0.0,
+                    -yAng, 1.0, 0.0, 0.0);
+
+    shaders.beginGunRelative();
+      gunHandle->drawQuadMesh();
   shaders.end();
 }
 
