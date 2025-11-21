@@ -13,6 +13,7 @@
 #include "Gun.h"
 #include "Bullet.h"
 #include "SphereMesh.h"
+#include <playsoundapi.h>
 
 float vWidth = 650;  // Viewport width in pixels
 float vHeight = 500; // Viewport height in pixels
@@ -217,6 +218,7 @@ void checkCollision(){
   for(DuckTarget *duck : ducks) {
     if (duck->insideDuck(bulletCoords)) { 
       duck->hitDuck();
+      PlaySound(TEXT("media/Undertaker.wav"), NULL, SND_ASYNC|SND_FILENAME);
       score++;
       bullet->resetBullet();
     }
