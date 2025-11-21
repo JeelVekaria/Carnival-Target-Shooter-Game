@@ -78,6 +78,12 @@ DuckTarget *duck_6;
 Shaders& shaders = Shaders::getInstance();
 Textures texture;
 
+void resetCameraPosition() {
+  camera = Vector3(0.0f, -12.0f, 20.0f);
+  camDirection = Vector3(0.0f, 0.0f, -1.0);
+  mimicGameCameraPlacement = !mimicGameCameraPlacement;
+}
+
 float getThetaFromCamera(float adjacent, float opposite) {
     return std::atan2(opposite, adjacent);
 }
@@ -475,6 +481,7 @@ int main(int argc, char **argv) {
   glewInit();
   initOpenGL(vWidth, vHeight);
   initObjects();
+  resetCameraPosition();
 
   // Register callback functions
   glutKeyboardFunc(keyboard);
