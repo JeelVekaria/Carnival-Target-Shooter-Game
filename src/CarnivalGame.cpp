@@ -146,7 +146,7 @@ void drawGround() {
   shaders.begin();
   shaders.position(0.0f, -20.0f, 0.0f);
   shaders.setShaderMatrices(vWidth, vHeight, camera, camDirection);
-    texture.useTexture(0);
+    texture.useTexture(1);
     ground->drawGround();
   shaders.end();
 }

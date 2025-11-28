@@ -110,7 +110,7 @@ bool DuckTarget::insideDuck(glm::vec3 bulletCoords) {
     if(
       bulletCoords.x > topLeft.x && bulletCoords.x > botLeft.x && bulletCoords.x < botRight.x && bulletCoords.x < topRight.x &&
       bulletCoords.y < topLeft.y && bulletCoords.y > botLeft.y && bulletCoords.y > botRight.y && bulletCoords.y < topRight.y &&
-      bulletCoords.z < topLeft.z && bulletCoords.z > (topLeft.z - 0.5)
+      bulletCoords.z < topLeft.z && bulletCoords.z > (topLeft.z - 0.5) && !duckHit && duckPhase == TOP_STRAIGHT
     ) {
       return true;
     }

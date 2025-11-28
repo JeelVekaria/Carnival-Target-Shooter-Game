@@ -22,46 +22,68 @@
 #include "Ground.h"
 
 Ground::Ground () {
-    GLfloat squareVertices2[] = {
-        // First triangle
-        -15.0f, 0.0f, -15.0f, 0.0f, 1.0f,  // back-left  __.
-        15.0f, 0.0f,  -15.0f, 1.0f, 1.0f,  // back-right \ |.
-        15.0f, 0.0f,   15.0f, 1.0f, 0.0,  // near-right     \|.
+    // Parameters for grid
+    int N = 10; // number of quads across
+    int M = 10; // number of quads down
+    float size = 30.0f; // total ground span
+    float dx = size / N;
+    float dz = size / M;
 
-        // Second triangle
-        15.0f, 0.0f,   15.0f, 1.0f, 0.0f,  // near-right    |\  .   
-        -15.0f, 0.0f,  15.0f, 0.0f, 0.0f,  // near-left     | \ .
-        -15.0f, 0.0f, -15.0f, 0.0f, 1.0f,   // back-left  |__\.
-    };
-    // copy local array into the member array
-    std::memcpy(this->squareVertices, squareVertices2, sizeof(squareVertices2));
+    std::vector<float> vertices;
 
-        // Create VBO and VAO
+    // Build grid of quads
+    for (int j = 0; j < M; j++) {
+        for (int i = 0; i < N; i++) {
+            // positions of the quad corners
+            float x0 = -size/2 + i*dx;
+            float z0 = -size/2 + j*dz;
+            float x1 = x0 + dx;
+            float z1 = z0 + dz;
+
+            // texture coords (divide by grid size!)
+            float u0 = (float)i / N;
+            float v0 = (float)j / M;
+            float u1 = (float)(i+1) / N;
+            float v1 = (float)(j+1) / M;
+
+            // two triangles per quad
+            // triangle1
+            vertices.insert(vertices.end(), {x0,0,z0, u0,v0});
+            vertices.insert(vertices.end(), {x1,0,z0, u1,v0});
+            vertices.insert(vertices.end(), {x1,0,z1, u1,v1});
+            // triangle2
+            vertices.insert(vertices.end(), {x1,0,z1, u1,v1});
+            vertices.insert(vertices.end(), {x0,0,z1, u0,v1});
+            vertices.insert(vertices.end(), {x0,0,z0, u0,v0});
+        }
+    }
+
+    vertexCount = vertices.size() / 5; // 3 pos + 2 tex per vertex
+
+    // Create VBO and VAO
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
 
     glBindVertexArray(VAO); // Bind VAO
     glBindBuffer(GL_ARRAY_BUFFER, VBO); // Bind VBO
-      // Upload vertex data
-      glBufferData(GL_ARRAY_BUFFER, sizeof(squareVertices), squareVertices, GL_STATIC_DRAW);
 
-      // Vertex attribute setup (#, vecs needed, type, normalized?, stride, offset)
-      glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
-      glEnableVertexAttribArray(0);
-      
-      glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
-    //   glVertexAttrib2f(1, -0.1f, 0.0f); // Set default tex coords, will be used to disable texturing if its unchanged
+    // Upload vertex data
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
+
+    // Vertex attribute setup (#, vecs needed, type, normalized?, stride, offset)
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
-
 
     // Unbind
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-
 void Ground::drawGround() {
     glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 6);
+    glDrawArrays(GL_TRIANGLES, 0, vertexCount);
     glBindVertexArray(0);
 }
